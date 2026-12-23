@@ -1,0 +1,3369 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07070a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>2027 Personal Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bg: '#07070a',
+            surface: '#111116',
+            accent: '#ff6b1a',
+            accentSoft: '#ff944d',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #07070a;
+      --accent: #ff6b1a;
+      --accent-glow: rgba(255, 107, 26, 0.4);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg);
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient floating orbs behind glass */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 107, 26, 0.16), transparent 42%),
+        radial-gradient(circle at 86% 18%, rgba(249, 115, 22, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.10), transparent 48%),
+        linear-gradient(180deg, #07070a 0%, #0b0a10 50%, #07070a 100%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(85px);
+      opacity: 0.42;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 420px; height: 420px;
+      top: -110px; left: -70px;
+      background: radial-gradient(circle, #ff6b1a, #c2410c 60%, transparent 75%);
+    }
+    .orb-2 {
+      width: 380px; height: 380px;
+      top: 22%; right: -100px;
+      background: radial-gradient(circle, #fb923c, #9a3412 60%, transparent 75%);
+      animation-duration: 22s;
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 440px; height: 440px;
+      bottom: -140px; left: 32%;
+      background: radial-gradient(circle, #7c3aed, #312e81 55%, transparent 75%);
+      opacity: 0.28;
+      animation-duration: 26s;
+      animation-delay: -10s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(32px, -24px, 0) scale(1.06); }
+      100% { transform: translate3d(-24px, 28px, 0) scale(0.96); }
+    }
+
+    /* Liquid Frosted Glass Cards */
+    .bento-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(255, 107, 26, 0.03) 100%);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-top-color: rgba(255, 255, 255, 0.24);
+      border-left-color: rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      overflow: hidden;
+    }
+
+    .bento-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 140, 66, 0.13),
+        rgba(255, 255, 255, 0.04) 35%,
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bento-card:hover::before { opacity: 1; }
+
+    .bento-card:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      border-top-color: rgba(255, 180, 130, 0.4);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        0 0 28px rgba(255, 107, 26, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .bento-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .glass-surface {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .glass-header {
+      background: rgba(12, 12, 18, 0.58);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-input {
+      background: rgba(10, 10, 15, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-input:focus {
+      background: rgba(16, 16, 22, 0.72);
+      border-color: rgba(255, 107, 26, 0.65);
+      box-shadow: 0 0 0 3px rgba(255, 107, 26, 0.15);
+    }
+
+    .card-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .glow-orange {
+      box-shadow: 0 0 24px rgba(255, 107, 26, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .text-glow {
+      text-shadow: 0 0 28px rgba(255, 107, 26, 0.55);
+    }
+
+    .ring-glow {
+      filter: drop-shadow(0 0 12px rgba(255, 107, 26, 0.65));
+    }
+
+    /* Interactive Glass Water Vessel */
+    .water-vessel {
+      position: relative;
+      width: 68px;
+      height: 114px;
+      border-radius: 10px 10px 20px 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 60%);
+      box-shadow: inset 4px 0 12px rgba(255, 255, 255, 0.12), inset -4px 0 12px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .water-vessel:hover { transform: scale(1.04); border-color: rgba(255, 148, 77, 0.65); }
+    .water-vessel:active { transform: scale(0.97); }
+    .water-vessel::after {
+      content: '';
+      position: absolute;
+      top: 8px;
+      left: 7px;
+      width: 7px;
+      height: 75%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.04));
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .water-liquid {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, rgba(255, 174, 110, 0.92) 0%, rgba(255, 107, 26, 0.88) 45%, rgba(194, 65, 12, 0.95) 100%);
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -6px 22px rgba(255, 107, 26, 0.65);
+    }
+
+    .water-liquid::after {
+      content: '';
+      position: absolute;
+      top: -3px; left: -10%;
+      width: 120%; height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 237, 213, 0.72);
+      animation: waterWave 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes waterWave {
+      0% { transform: translateX(-4px) scaleY(0.85); }
+      100% { transform: translateX(4px) scaleY(1.15); }
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: 4px;
+      border-radius: 50%;
+      background: rgba(255, 245, 235, 0.65);
+      pointer-events: none;
+      animation: riseBubble 1.1s ease-out forwards;
+      z-index: 2;
+    }
+    @keyframes riseBubble {
+      0% { transform: translateY(0) scale(0.6); opacity: 0.9; }
+      100% { transform: translateY(-75px) scale(1.25); opacity: 0; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 107, 26, 0.6); }
+
+    input[type="range"].accent-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+    input[type="range"].accent-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff9d5c, #ff6b1a);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 14px rgba(255, 107, 26, 0.75);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].accent-slider::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+    .check-circle {
+      width: 19px;
+      height: 19px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.04);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .check-circle:hover { border-color: rgba(255, 140, 66, 0.8); transform: scale(1.08); }
+    .check-circle.checked {
+      background: linear-gradient(135deg, #ff8c42, #ff6b1a);
+      border-color: #ff9d5c;
+      box-shadow: 0 0 14px rgba(255, 107, 26, 0.65);
+      color: #09090b;
+      transform: scale(1.04);
+    }
+
+    .tab-btn.active, .mobile-nav-btn.active {
+      background: linear-gradient(135deg, rgba(255, 107, 26, 0.26), rgba(255, 107, 26, 0.12));
+      color: #ffb07c;
+      border-color: rgba(255, 140, 66, 0.5);
+      box-shadow: 0 0 20px rgba(255, 107, 26, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .pill-filter.active {
+      background: rgba(255, 107, 26, 0.24);
+      color: #ffb07c;
+      border-color: rgba(255, 140, 66, 0.5);
+    }
+
+    .heatmap-cell {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, outline 0.12s ease;
+    }
+    .heatmap-cell:hover {
+      transform: scale(1.4);
+      outline: 1.5px solid rgba(255, 255, 255, 0.9);
+      z-index: 2;
+    }
+
+    .week-block {
+      position: absolute;
+      left: 4px; right: 4px;
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 11px;
+      cursor: grab;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: box-shadow 0.18s ease, transform 0.18s ease;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .week-block:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
+    .week-block:active { cursor: grabbing; opacity: 0.85; }
+    .week-block.type-focus {
+      background: linear-gradient(135deg, rgba(255, 107, 26, 0.34), rgba(255, 107, 26, 0.14));
+      border-color: rgba(255, 140, 66, 0.6);
+    }
+    .week-block.type-routine {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .week-block.type-call {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(245, 158, 11, 0.1));
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .week-block.completed { opacity: 0.48; text-decoration: line-through; }
+
+    @keyframes slideDownPop {
+      0% { transform: translate(-50%, -24px) scale(0.95); opacity: 0; }
+      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    }
+    .notif-pop {
+      animation: slideDownPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="antialiased selection:bg-orange-500/30 selection:text-orange-100 pb-24 md:pb-8">
+  <!-- Ambient Glowing Backdrop for Glass Refraction -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- POP-UP REMINDER NOTIFICATION BANNER -->
+  <div id="reminderPopup" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden w-[92vw] max-w-md bento-card border-orange-400/60 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.75)] notif-pop" style="background: linear-gradient(145deg, rgba(35, 20, 12, 0.92), rgba(14, 14, 20, 0.94));">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center flex-shrink-0 glow-orange">
+        <i data-lucide="bell-ring" class="w-4 h-4 text-zinc-950"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="text-[10px] font-mono uppercase tracking-widest text-orange-300 font-bold">Reminder Alert</div>
+        <div id="reminderPopupTitle" class="text-sm font-bold text-white mt-0.5">Time for your reminder</div>
+        <div id="reminderPopupTime" class="text-[11px] font-mono text-zinc-400 mt-0.5">Now</div>
+        <div class="flex items-center gap-2 mt-3">
+          <button id="reminderPopupDoneBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-zinc-950 text-xs font-bold">Mark Done</button>
+          <button id="reminderPopupSnoozeBtn" class="px-3 py-1.5 rounded-xl glass-surface text-zinc-200 hover:text-white text-xs font-semibold">Snooze 5m</button>
+          <button id="reminderPopupDismissBtn" class="ml-auto text-xs text-zinc-400 hover:text-white">Dismiss</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP GLASS HEADER -->
+  <header class="sticky top-0 z-40 glass-header">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-400 via-orange-500 to-orange-700 flex items-center justify-center shadow-[0_0_20px_rgba(255,107,26,0.5)] border border-white/25 flex-shrink-0">
+          <i data-lucide="flame" class="w-4 h-4 text-zinc-950"></i>
+        </div>
+        <span id="headerTitle" class="font-bold tracking-tight text-sm sm:text-base truncate">2027 PLANNER</span>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 glass-surface p-1 rounded-2xl">
+        <button data-tab="today" class="tab-btn active px-4 py-1.5 rounded-xl text-xs font-semibold border border-transparent transition-all flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          <span>Today</span>
+        </button>
+        <button data-tab="week" class="tab-btn px-4 py-1.5 rounded-xl text-xs font-semibold border border-transparent text-zinc-300 hover:text-white transition-all flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+          <span>Week</span>
+        </button>
+        <button data-tab="year" class="tab-btn px-4 py-1.5 rounded-xl text-xs font-semibold border border-transparent text-zinc-300 hover:text-white transition-all flex items-center gap-1.5">
+          <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+          <span id="yearTabLabel">2027</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5">
+        <button id="pwaInstallBtn" class="hidden glass-surface px-2.5 py-1.5 rounded-xl text-xs font-semibold text-orange-300 border-orange-400/40 hover:bg-orange-500 hover:text-zinc-950 transition-all items-center gap-1" title="Install app on your device">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install</span>
+        </button>
+        <button id="cloudSyncBadge" class="hidden sm:flex items-center gap-1.5 glass-surface px-2.5 py-1.5 rounded-xl text-[11px] font-mono text-zinc-300 hover:text-orange-300 transition-all" title="Cloud Sync Status">
+          <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+          <span id="cloudSyncText">Local</span>
+        </button>
+        <button id="openTimerBtn" class="glass-surface px-2.5 py-1.5 rounded-xl text-xs font-mono text-zinc-200 hover:text-orange-300 hover:border-orange-400/50 transition-all flex items-center gap-1.5" title="Focus Timer">
+          <i data-lucide="timer" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span id="headerTimerReadout" class="tabular-nums">25:00</span>
+        </button>
+
+        <button id="openCmdBtn" class="hidden sm:flex items-center gap-1.5 glass-surface px-2.5 py-1.5 rounded-xl text-xs text-zinc-300 hover:text-white hover:border-orange-400/50 transition-all" title="Quick Command (⌘K / Ctrl+K)">
+          <i data-lucide="command" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span class="font-mono text-[10px] text-zinc-400">K</span>
+        </button>
+
+        <div class="hidden lg:flex items-center glass-surface rounded-xl px-1 py-0.5">
+          <button id="prevDayBtn" class="p-1 text-zinc-300 hover:text-white rounded-lg" title="Previous day">
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="goTodayBtn" class="px-2 py-0.5 text-[11px] font-mono text-zinc-200 hover:text-orange-300 transition-colors" title="Jump to today">
+            Today
+          </button>
+          <button id="nextDayBtn" class="p-1 text-zinc-300 hover:text-white rounded-lg" title="Next day">
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <button id="toggleSoundBtn" class="p-2 rounded-xl glass-surface text-zinc-300 hover:text-orange-300 hover:border-orange-400/50 transition-all" title="Toggle interactive sounds">
+          <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+
+        <button id="openSettingsBtn" class="p-2 rounded-xl glass-surface text-zinc-300 hover:text-orange-300 hover:border-orange-400/50 transition-all" title="Settings & Backups">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE FLOATING GLASS BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-sm glass-header rounded-2xl border border-white/15 p-1.5 flex items-center justify-around shadow-[0_14px_40px_rgba(0,0,0,0.65)]">
+    <button data-tab="today" class="mobile-nav-btn active flex-1 py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-0.5 border border-transparent transition-all">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <span>Today</span>
+    </button>
+    <button data-tab="week" class="mobile-nav-btn flex-1 py-2 rounded-xl text-[11px] font-semibold text-zinc-300 flex flex-col items-center gap-0.5 border border-transparent transition-all">
+      <i data-lucide="calendar-days" class="w-4 h-4"></i>
+      <span>Week</span>
+    </button>
+    <button data-tab="year" class="mobile-nav-btn flex-1 py-2 rounded-xl text-[11px] font-semibold text-zinc-300 flex flex-col items-center gap-0.5 border border-transparent transition-all">
+      <i data-lucide="radar" class="w-4 h-4"></i>
+      <span>Year</span>
+    </button>
+    <button id="mobileAiJumpBtn" class="flex-1 py-2 rounded-xl text-[11px] font-semibold text-orange-300 flex flex-col items-center gap-0.5 border border-transparent transition-all">
+      <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <span>AI Add</span>
+    </button>
+  </nav>
+
+  <!-- EXPANDABLE FLOATING FOCUS TIMER BAR -->
+  <div id="timerPopover" class="fixed top-16 right-4 sm:right-6 z-40 hidden w-72 bento-card p-4 shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <span class="card-label text-orange-300"><i data-lucide="timer" class="w-3.5 h-3.5"></i>Focus Timer</span>
+      <button id="closeTimerBtn" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    </div>
+    <div id="timerDisplay" class="text-4xl font-mono font-extrabold text-center tracking-wider text-white text-glow py-2 tabular-nums">25:00</div>
+    <div class="h-1.5 rounded-full bg-white/10 overflow-hidden mb-3">
+      <div id="timerProgressBar" class="h-full bg-gradient-to-r from-orange-500 to-amber-300 transition-all duration-300" style="width: 100%"></div>
+    </div>
+    <div class="flex gap-1.5 mb-3">
+      <button data-preset="15" class="timer-preset flex-1 py-1 rounded-lg glass-surface text-[11px] font-mono text-zinc-300 hover:text-orange-300">15m</button>
+      <button data-preset="25" class="timer-preset flex-1 py-1 rounded-lg bg-orange-500/25 border border-orange-400/50 text-[11px] font-mono text-orange-200">25m</button>
+      <button data-preset="45" class="timer-preset flex-1 py-1 rounded-lg glass-surface text-[11px] font-mono text-zinc-300 hover:text-orange-300">45m</button>
+    </div>
+    <div class="flex gap-2">
+      <button id="timerStartPauseBtn" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 font-bold text-xs glow-orange transition-all">Start</button>
+      <button id="timerResetBtn" class="px-3 py-2 rounded-xl glass-surface hover:bg-white/10 text-zinc-200 text-xs font-semibold">Reset</button>
+    </div>
+    <button id="timerLogMoveBtn" class="w-full mt-2 py-1.5 rounded-xl glass-surface hover:border-orange-400/40 text-[11px] text-zinc-300 hover:text-orange-300 transition-all">
+      + Log elapsed to Move
+    </button>
+  </div>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-6">
+    <!-- ==================== VIEW 1: TODAY ==================== -->
+    <section id="view-today" class="space-y-4">
+      <!-- Top Row: Hero Date + AI Text Command Column + Top 3 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Hero Date & Daily Ring -->
+        <div class="bento-card p-5 lg:col-span-4 flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div id="heroOwnerLabel" class="card-label mb-1.5 text-orange-300">
+              <span class="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_10px_#ff6b1a] animate-pulse"></span>
+              DAILY COMMAND
+            </div>
+            <div id="heroDateText" class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-none tabular-nums">
+              DEC <span class="text-orange-400 text-glow">23</span>
+            </div>
+            <p id="heroGreeting" class="text-sm text-zinc-300 mt-2 font-medium">Good afternoon</p>
+            <div class="flex items-center gap-2 mt-2 text-[11px] font-mono text-zinc-400">
+              <span id="heroWeekday">Wednesday</span>
+              <span>•</span>
+              <span id="heroYear">2026</span>
+            </div>
+            <div class="flex lg:hidden items-center gap-1.5 mt-3">
+              <button id="mobilePrevDayBtn" class="px-2 py-1 rounded-lg glass-surface text-[10px] font-mono text-zinc-300">← Prev</button>
+              <button id="mobileTodayBtn" class="px-2 py-1 rounded-lg glass-surface text-[10px] font-mono text-orange-300">Today</button>
+              <button id="mobileNextDayBtn" class="px-2 py-1 rounded-lg glass-surface text-[10px] font-mono text-zinc-300">Next →</button>
+            </div>
+          </div>
+
+          <!-- Daily Score Ring -->
+          <div id="dailyRingWrap" class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center cursor-pointer group" title="Daily completion score">
+            <svg class="w-28 h-28 -rotate-90 transition-transform duration-300 group-hover:scale-105" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="48" stroke="rgba(255,255,255,0.1)" stroke-width="8" fill="none" />
+              <circle id="dailyScoreArc" class="ring-glow transition-all duration-500 ease-out" cx="60" cy="60" r="48" stroke="url(#orangeGrad)" stroke-width="8.5" fill="none" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="160" />
+              <defs>
+                <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffb07c" />
+                  <stop offset="100%" stop-color="#ff6b1a" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="dailyScorePct" class="text-2xl font-bold font-mono tabular-nums">0%</span>
+              <span class="text-[10px] text-zinc-400 uppercase tracking-widest">today</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW: AI ASSISTANT TEXT COLUMN -->
+        <div id="aiAssistantCard" class="bento-card p-5 lg:col-span-5 flex flex-col border-orange-400/25" style="background: linear-gradient(145deg, rgba(255, 107, 26, 0.11) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(124, 58, 237, 0.08) 100%);">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="card-label text-orange-300"><i data-lucide="wand-sparkles" class="w-3.5 h-3.5 text-orange-400"></i>AI Command Column</span>
+            <span id="aiModeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-200">Instant Smart Parser</span>
+          </div>
+
+          <div id="aiFeed" class="flex-1 space-y-1.5 max-h-24 overflow-y-auto pr-1 mb-2.5 text-xs">
+            <div class="px-2.5 py-1.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-zinc-300">
+              Tell me what to add: tasks, habits, reminders, water, move, reading, or yearly goals.
+            </div>
+          </div>
+
+          <!-- Quick Example Chips -->
+          <div class="flex flex-wrap gap-1 mb-2.5">
+            <button data-ai-sample="Add tasks: review notes at 5pm, buy groceries" class="ai-sample-chip px-2 py-0.5 rounded-lg glass-surface text-[10px] text-zinc-300 hover:text-orange-200 hover:border-orange-400/40 transition-all">+ Add tasks</button>
+            <button data-ai-sample="Add habit meditate 10 mins" class="ai-sample-chip px-2 py-0.5 rounded-lg glass-surface text-[10px] text-zinc-300 hover:text-orange-200 hover:border-orange-400/40 transition-all">+ Habit</button>
+            <button data-ai-sample="Remind me in 1 min to stretch and drink water" class="ai-sample-chip px-2 py-0.5 rounded-lg glass-surface text-[10px] text-zinc-300 hover:text-orange-200 hover:border-orange-400/40 transition-all">+ Reminder</button>
+            <button data-ai-sample="Log 2 water, 15m move, 10 pages" class="ai-sample-chip px-2 py-0.5 rounded-lg glass-surface text-[10px] text-zinc-300 hover:text-orange-200 hover:border-orange-400/40 transition-all">+ Quick log</button>
+          </div>
+
+          <form id="aiCommandForm" class="flex items-center gap-2 mt-auto">
+            <input id="aiCommandInput" type="text" placeholder="e.g. Add habit journal daily & remind me at 8pm to walk..." class="flex-1 glass-input rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-400 outline-none" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 font-bold text-xs transition-all glow-orange flex items-center gap-1 flex-shrink-0">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Run</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Top 3 -->
+        <div class="bento-card p-5 lg:col-span-3 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="card-label"><i data-lucide="target" class="w-3.5 h-3.5 text-orange-400"></i>Top 3</span>
+            <span id="top3Badge" class="text-[11px] font-mono text-orange-300 font-semibold">0 / 3</span>
+          </div>
+          <div id="top3List" class="space-y-2.5 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Main Bento Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left Column: Today's Plan + Reminders & Notifications + Clear Your Head -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="card-label"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-orange-400"></i>Today's Plan</span>
+              <div class="flex items-center gap-1">
+                <button data-plan-filter="all" class="pill-filter active px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 text-zinc-300 transition-all">All</button>
+                <button data-plan-filter="active" class="pill-filter px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 text-zinc-400 hover:text-white transition-all">Open</button>
+                <button data-plan-filter="done" class="pill-filter px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 text-zinc-400 hover:text-white transition-all">Done</button>
+                <span id="planCounter" class="text-[11px] font-mono text-zinc-400 ml-1">0/0</span>
+              </div>
+            </div>
+            <div id="planGroupsContainer" class="space-y-3.5 max-h-[300px] overflow-y-auto pr-1"></div>
+            <form id="addPlanForm" class="mt-4 pt-3 border-t border-white/[0.08] flex flex-wrap gap-2">
+              <input id="planTitleInput" type="text" placeholder="Add to today (e.g. Deep work)" class="flex-1 min-w-[130px] glass-input rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-400 outline-none" />
+              <select id="planPeriodSelect" class="glass-input rounded-xl px-2 py-1.5 text-xs text-zinc-200 outline-none">
+                <option value="morning" class="bg-zinc-900">Morning</option>
+                <option value="afternoon" class="bg-zinc-900">Afternoon</option>
+                <option value="evening" class="bg-zinc-900">Evening</option>
+              </select>
+              <button type="submit" class="px-3 py-1.5 rounded-xl glass-surface hover:bg-orange-500 hover:text-zinc-950 hover:border-orange-400 text-zinc-100 text-xs font-semibold transition-all">
+                + Add
+              </button>
+            </form>
+          </div>
+
+          <!-- NEW: REMINDERS & POP-UP NOTIFICATIONS -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="card-label"><i data-lucide="bell-ring" class="w-3.5 h-3.5 text-orange-400"></i>Reminders</span>
+              <div class="flex items-center gap-1.5">
+                <button id="enableNotifBtn" class="px-2 py-0.5 rounded-lg glass-surface text-[10px] font-semibold text-zinc-300 hover:text-orange-300 transition-all" title="Enable browser pop-up notifications">
+                  Alerts: In-App
+                </button>
+                <button id="testNotifBtn" class="px-2 py-0.5 rounded-lg bg-orange-500/20 border border-orange-400/40 text-[10px] font-semibold text-orange-200 hover:bg-orange-500 hover:text-zinc-950 transition-all">
+                  Test
+                </button>
+              </div>
+            </div>
+            <div id="remindersList" class="space-y-2 max-h-40 overflow-y-auto pr-1 mb-3"></div>
+            <form id="addReminderForm" class="flex flex-wrap gap-2 pt-2.5 border-t border-white/[0.08]">
+              <input id="reminderTitleInput" type="text" placeholder="Remind me to..." class="flex-1 min-w-[120px] glass-input rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-400 outline-none" />
+              <input id="reminderTimeInput" type="time" class="glass-input rounded-xl px-2 py-1.5 text-xs text-zinc-200 font-mono outline-none" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl glass-surface hover:bg-orange-500 hover:text-zinc-950 text-zinc-100 text-xs font-semibold transition-all">+ Set</button>
+            </form>
+          </div>
+
+          <!-- Clear Your Head -->
+          <div class="bento-card p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <span class="card-label"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-400"></i>Clear Your Head</span>
+              <span id="dumpCount" class="text-[10px] font-mono text-zinc-400">click arrow to promote</span>
+            </div>
+            <div id="brainDumpList" class="flex-1 space-y-1.5 max-h-28 overflow-y-auto pr-1 mb-3"></div>
+            <form id="brainDumpForm" class="flex items-center gap-2 mt-auto">
+              <input id="brainDumpInput" type="text" placeholder="Offload a thought, call, or task..." class="flex-1 glass-input rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-400 outline-none" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl glass-surface hover:bg-orange-500 hover:text-zinc-950 text-zinc-100 font-semibold text-xs transition-all flex-shrink-0">
+                Add
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Middle Column: Water, Sleep, Habits, One Line a Day -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Water -->
+            <div class="bento-card p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <span class="card-label"><i data-lucide="droplets" class="w-3.5 h-3.5 text-orange-400"></i>Water</span>
+                <span id="waterGoalLabel" class="text-[10px] font-mono text-zinc-400">tap glass to sip</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <div id="waterVessel" class="water-vessel" title="Click glass to add +1">
+                  <div id="waterLiquid" class="water-liquid" style="height: 0%"></div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-mono font-bold text-3xl leading-none tabular-nums">
+                    <span id="waterCount">0</span><span class="text-zinc-400 text-lg font-medium">/<span id="waterGoalNum">8</span></span>
+                  </div>
+                  <div id="waterDots" class="flex flex-wrap gap-1.5 mt-3"></div>
+                  <div class="flex items-center gap-2 mt-3">
+                    <button id="waterMinusBtn" class="w-8 h-8 rounded-full glass-surface hover:bg-white/15 flex items-center justify-center text-zinc-200 transition-all active:scale-95" aria-label="Remove water glass">
+                      <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="waterPlusBtn" class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 hover:from-orange-300 hover:to-orange-500 text-zinc-950 flex items-center justify-center font-bold transition-all glow-orange active:scale-95" aria-label="Add water glass">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sleep -->
+            <div class="bento-card p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="card-label"><i data-lucide="moon" class="w-3.5 h-3.5 text-orange-400"></i>Sleep</span>
+                <span id="sleepAvgLabel" class="text-[10px] font-mono text-zinc-400">7-night avg —</span>
+              </div>
+              <div class="flex items-end justify-between gap-2 mb-2">
+                <div class="font-mono font-bold text-3xl leading-none tabular-nums">
+                  <span id="sleepHoursText">7.5</span><span class="text-zinc-400 text-base font-medium ml-0.5">h</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button id="sleepMinusBtn" class="w-7 h-7 rounded-lg glass-surface hover:bg-white/15 text-zinc-200 text-xs font-mono transition-colors active:scale-95">-</button>
+                  <button id="sleepPlusBtn" class="w-7 h-7 rounded-lg glass-surface hover:bg-orange-500 hover:text-zinc-950 text-zinc-200 text-xs font-mono transition-colors active:scale-95">+</button>
+                </div>
+              </div>
+              <div id="sleepBars" class="flex items-end gap-1.5 h-16 mt-1"></div>
+              <div id="sleepBarLabels" class="flex justify-between text-[9px] font-mono text-zinc-400 mt-1"></div>
+            </div>
+          </div>
+
+          <!-- Habits -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="card-label"><i data-lucide="repeat" class="w-3.5 h-3.5 text-orange-400"></i>Habits</span>
+              <span id="habitsCounter" class="text-[11px] font-mono text-zinc-300">0 / 0 done</span>
+            </div>
+            <div id="habitsList" class="space-y-2.5"></div>
+            <form id="addHabitForm" class="mt-4 pt-3 border-t border-white/[0.08] flex gap-2">
+              <input id="newHabitInput" type="text" placeholder="Add a daily habit..." class="flex-1 glass-input rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-400 outline-none" />
+              <button type="submit" class="px-3 py-1.5 rounded-xl glass-surface hover:bg-orange-500 hover:text-zinc-950 text-zinc-100 text-xs font-semibold transition-all">+ Add</button>
+            </form>
+          </div>
+
+          <!-- One Line a Day -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="card-label"><i data-lucide="pen-line" class="w-3.5 h-3.5 text-orange-400"></i>One Line a Day</span>
+              <span id="journalSavedStatus" class="text-[10px] font-mono text-zinc-400">autosaved</span>
+            </div>
+            <textarea id="journalInput" rows="2" placeholder="What is worth remembering about today?" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-zinc-100 placeholder-zinc-400 outline-none resize-none"></textarea>
+            <div id="recentJournalLines" class="mt-2.5 space-y-1 text-[11px] text-zinc-400"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Move Ring, Reading, Check-In, Streaks, North Star -->
+        <div class="lg:col-span-3 space-y-4">
+          <!-- Move -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="card-label"><i data-lucide="activity" class="w-3.5 h-3.5 text-orange-400"></i>Move</span>
+              <span id="moveGoalLabel" class="text-[10px] font-mono text-zinc-400">goal 45m</span>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+                <svg class="w-20 h-20 -rotate-90" viewBox="0 0 88 88">
+                  <circle cx="44" cy="44" r="35" stroke="rgba(255,255,255,0.1)" stroke-width="7" fill="none" />
+                  <circle id="moveArc" class="ring-glow transition-all duration-300" cx="44" cy="44" r="35" stroke="#ff6b1a" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-dasharray="219.91" stroke-dashoffset="219.91" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                  <span id="moveMinsText" class="text-lg font-bold font-mono tabular-nums">0</span>
+                  <span class="text-[9px] text-zinc-400 uppercase">min</span>
+                </div>
+              </div>
+              <div class="flex-1 flex flex-col gap-1.5">
+                <div class="flex gap-1.5">
+                  <button data-move-delta="-5" class="move-btn flex-1 py-1.5 rounded-lg glass-surface hover:bg-white/15 text-zinc-200 text-xs font-mono font-semibold active:scale-95">-5</button>
+                  <button data-move-delta="10" class="move-btn flex-1 py-1.5 rounded-lg bg-orange-500/25 hover:bg-orange-500 text-orange-200 hover:text-zinc-950 border border-orange-400/50 text-xs font-mono font-semibold transition-all active:scale-95">+10</button>
+                </div>
+                <div class="flex gap-1.5">
+                  <button data-move-delta="15" class="move-btn flex-1 py-1.5 rounded-lg glass-surface hover:bg-orange-500 hover:text-zinc-950 text-zinc-200 text-xs font-mono font-semibold transition-all active:scale-95">+15</button>
+                  <button id="moveUndoBtn" class="flex-1 py-1.5 rounded-lg glass-surface hover:bg-white/15 text-zinc-300 text-[11px] font-medium transition-all active:scale-95">Undo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reading -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="card-label"><i data-lucide="book-open" class="w-3.5 h-3.5 text-orange-400"></i>Reading</span>
+              <span id="readingGoalLabel" class="text-[10px] font-mono text-zinc-400">20 / day</span>
+            </div>
+            <input id="bookTitleInput" type="text" class="w-full bg-transparent text-sm font-semibold text-zinc-100 border-b border-transparent focus:border-orange-400/60 outline-none pb-0.5 mb-2" />
+            <div class="flex items-baseline justify-between mb-2">
+              <div class="font-mono font-bold text-2xl tabular-nums">
+                <span id="readingPagesText">0</span><span class="text-zinc-400 text-sm font-medium"> / <span id="readingGoalNum">20</span> pages</span>
+              </div>
+            </div>
+            <div class="h-2 rounded-full bg-white/10 overflow-hidden mb-3">
+              <div id="readingBar" class="h-full bg-gradient-to-r from-orange-600 via-orange-400 to-amber-300 transition-all duration-300 shadow-[0_0_12px_rgba(255,107,26,0.6)]" style="width: 0%"></div>
+            </div>
+            <div class="flex gap-1.5">
+              <button data-read-delta="-5" class="read-btn flex-1 py-1.5 rounded-lg glass-surface hover:bg-white/15 text-zinc-200 text-xs font-mono active:scale-95">-5</button>
+              <button data-read-delta="5" class="read-btn flex-1 py-1.5 rounded-lg glass-surface hover:bg-orange-500 hover:text-zinc-950 text-zinc-200 text-xs font-mono transition-all active:scale-95">+5</button>
+              <button data-read-delta="10" class="read-btn flex-1 py-1.5 rounded-lg bg-orange-500/25 hover:bg-orange-500 text-orange-200 hover:text-zinc-950 border border-orange-400/50 text-xs font-mono font-semibold transition-all active:scale-95">+10</button>
+            </div>
+          </div>
+
+          <!-- Check-In -->
+          <div class="bento-card p-5">
+            <div class="card-label mb-3"><i data-lucide="gauge" class="w-3.5 h-3.5 text-orange-400"></i>Check-In</div>
+            <div class="space-y-3.5">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1.5">
+                  <span class="text-zinc-300 font-medium">Mood</span>
+                  <span id="moodLabel" class="font-mono text-orange-300 font-semibold">Okay</span>
+                </div>
+                <div id="moodBars" class="grid grid-cols-5 gap-1.5"></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1.5">
+                  <span class="text-zinc-300 font-medium">Energy</span>
+                  <span id="energyLabel" class="font-mono text-orange-300 font-semibold">Steady</span>
+                </div>
+                <div id="energyBars" class="grid grid-cols-5 gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Streaks -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <span class="card-label"><i data-lucide="zap" class="w-3.5 h-3.5 text-orange-400"></i>Streaks</span>
+              <span class="text-[10px] font-mono text-zinc-400">active</span>
+            </div>
+            <div id="streaksList" class="space-y-2"></div>
+          </div>
+
+          <!-- North Star -->
+          <div class="bento-card p-5 border-orange-400/30" style="background: linear-gradient(145deg, rgba(255, 107, 26, 0.16) 0%, rgba(255, 255, 255, 0.04) 70%);">
+            <div class="flex items-center justify-between mb-2">
+              <span id="northStarHeading" class="card-label text-orange-300"><i data-lucide="compass" class="w-3.5 h-3.5"></i>2027 Focus</span>
+              <button id="jumpToYearBtn" class="text-[10px] font-mono text-zinc-300 hover:text-orange-300 transition-colors">Edit →</button>
+            </div>
+            <input id="northStarWordInput" type="text" class="w-full bg-transparent text-2xl font-extrabold tracking-wide text-orange-300 text-glow outline-none uppercase mb-2" />
+            <div id="northStarMilestones" class="space-y-1.5 text-xs text-zinc-200"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: WEEK ==================== -->
+    <section id="view-week" class="hidden space-y-4">
+      <div class="bento-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="card-label text-orange-300"><i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>Time Blocking</span>
+          <h2 id="weekRangeTitle" class="text-xl font-bold mt-0.5">This Week</h2>
+          <p class="text-xs text-zinc-400">Click an empty slot to add a block, drag blocks across days to reschedule, or click a block to edit.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="openNewBlockBtn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5 glow-orange transition-all">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>New Block
+          </button>
+        </div>
+      </div>
+
+      <!-- Weekly Grid -->
+      <div class="bento-card overflow-x-auto">
+        <div class="min-w-[780px]">
+          <div id="weekGridHeader" class="grid grid-cols-[64px_repeat(7,1fr)] border-b border-white/[0.09] bg-white/[0.03]"></div>
+          <div id="weekGridBody" class="relative grid grid-cols-[64px_repeat(7,1fr)]"></div>
+        </div>
+      </div>
+
+      <!-- The Week in Numbers -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bento-card p-4">
+          <div class="card-label mb-1">Avg Daily Score</div>
+          <div id="wkStatScore" class="text-3xl font-mono font-bold text-orange-300 text-glow tabular-nums">—</div>
+        </div>
+        <div class="bento-card p-4">
+          <div class="card-label mb-1">Avg Sleep</div>
+          <div id="wkStatSleep" class="text-3xl font-mono font-bold tabular-nums">—</div>
+        </div>
+        <div class="bento-card p-4">
+          <div class="card-label mb-1">Total Move</div>
+          <div id="wkStatMove" class="text-3xl font-mono font-bold tabular-nums">—</div>
+        </div>
+        <div class="bento-card p-4">
+          <div class="card-label mb-1">Scheduled Hours</div>
+          <div id="wkStatHours" class="text-3xl font-mono font-bold tabular-nums">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MULTI-YEAR & LIFE WHEEL ==================== -->
+    <section id="view-year" class="hidden space-y-4">
+      <!-- Multi-year switcher bar -->
+      <div class="bento-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="card-label text-orange-300"><i data-lucide="calendar-heart" class="w-3.5 h-3.5"></i>Multi-Year Horizon</span>
+          <p class="text-xs text-zinc-400 mt-0.5">Track your Life Wheel and milestones across years without losing history.</p>
+        </div>
+        <div id="yearSelectorBar" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Sliders -->
+        <div class="bento-card p-5 lg:col-span-6 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <span id="lifeWheelTitle" class="card-label"><i data-lucide="sliders" class="w-3.5 h-3.5 text-orange-400"></i>2027 Life Wheel</span>
+            <span id="lifeWheelAvg" class="text-xs font-mono text-orange-300 font-semibold">Avg: — / 10</span>
+          </div>
+          <div id="lifeWheelSliders" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 flex-1"></div>
+          <div id="lowestAreaCallout" class="mt-5 p-3 rounded-xl bg-orange-500/15 border border-orange-400/35 text-xs text-zinc-100 flex items-center gap-2">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-orange-300 flex-shrink-0"></i>
+            <span>Adjust the sliders to calibrate your priorities.</span>
+          </div>
+        </div>
+
+        <!-- Radar Chart -->
+        <div class="bento-card p-5 lg:col-span-6 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="card-label"><i data-lucide="radar" class="w-3.5 h-3.5 text-orange-400"></i>Balance Map</span>
+            <span class="text-[10px] font-mono text-zinc-400">scale 0–10</span>
+          </div>
+          <div class="relative h-80 w-full flex-1">
+            <canvas id="lifeWheelChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yearly Milestones -->
+      <div class="bento-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span id="yearGoalsHeading" class="card-label"><i data-lucide="flag" class="w-3.5 h-3.5 text-orange-400"></i>2027 Goals & Milestones</span>
+          <div class="flex items-center gap-2">
+            <div id="yearAreaFilters" class="flex flex-wrap gap-1"></div>
+            <span id="yearGoalsCounter" class="text-[11px] font-mono text-zinc-300 ml-1">0 / 0 done</span>
+          </div>
+        </div>
+        <div id="yearGoalsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-4"></div>
+        <form id="addYearGoalForm" class="flex flex-wrap gap-2">
+          <input id="newYearGoalInput" type="text" placeholder="Add a yearly goal or milestone..." class="flex-1 min-w-[180px] glass-input rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-400 outline-none" />
+          <select id="newYearGoalArea" class="glass-input rounded-xl px-2.5 py-2 text-xs text-zinc-200 outline-none"></select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 text-xs font-bold glow-orange transition-all">Add Goal</button>
+        </form>
+      </div>
+
+      <!-- Year in Pixels Heatmap -->
+      <div class="bento-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="card-label"><i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-orange-400"></i>Consistency Heatmap</span>
+            <p class="text-[11px] text-zinc-400 mt-0.5">365-day activity intensity across your logs. Click any cell to jump to that day.</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400">
+            <span>Less</span>
+            <span class="w-2.5 h-2.5 rounded-[2px] bg-white/10"></span>
+            <span class="w-2.5 h-2.5 rounded-[2px] bg-orange-950"></span>
+            <span class="w-2.5 h-2.5 rounded-[2px] bg-orange-700/80"></span>
+            <span class="w-2.5 h-2.5 rounded-[2px] bg-orange-500"></span>
+            <span class="w-2.5 h-2.5 rounded-[2px] bg-amber-300"></span>
+            <span>More</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto pb-2">
+          <div id="heatmapGrid" class="inline-grid grid-flow-col grid-rows-7 gap-1"></div>
+        </div>
+        <div id="heatmapTooltip" class="text-[11px] font-mono text-orange-300 mt-1 h-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Undo Toast -->
+  <div id="undoToast" class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-4 py-2.5 rounded-2xl bento-card border-orange-400/50 shadow-2xl">
+    <span id="undoToastMsg" class="text-xs text-zinc-100">Action completed</span>
+    <button id="undoToastBtn" class="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-400 text-zinc-950 text-[11px] font-bold">Undo</button>
+  </div>
+
+  <!-- Quick Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmdModal" class="fixed inset-0 z-50 hidden items-start justify-center pt-20 bg-black/60 backdrop-blur-md p-4">
+    <div class="bento-card w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center gap-2 border-b border-white/10 pb-2.5">
+        <i data-lucide="search" class="w-4 h-4 text-orange-400"></i>
+        <input id="cmdSearchInput" type="text" placeholder="Type a command or quick action..." class="flex-1 bg-transparent text-sm text-white placeholder-zinc-400 outline-none" />
+        <button id="closeCmdBtn" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-300 hover:text-white">ESC</button>
+      </div>
+      <div id="cmdList" class="space-y-1 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Time Block Modal -->
+  <div id="blockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-md p-4">
+    <div class="bento-card w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="blockModalTitle" class="font-bold text-base">New Time Block</h3>
+        <button id="closeBlockModalBtn" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="blockForm" class="space-y-3">
+        <input id="blockIdField" type="hidden" />
+        <div>
+          <label class="text-[11px] text-zinc-300 block mb-1">Title</label>
+          <input id="blockTitleField" type="text" required placeholder="e.g. Deep work session" class="w-full glass-input rounded-xl px-3 py-2 text-xs text-white outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Day</label>
+            <select id="blockDayField" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-zinc-200 outline-none"></select>
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Category</label>
+            <select id="blockTypeField" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-zinc-200 outline-none">
+              <option value="focus" class="bg-zinc-900">Deep Work / Focus</option>
+              <option value="routine" class="bg-zinc-900">Routine / Walk</option>
+              <option value="call" class="bg-zinc-900">Call / Meeting</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Start Hour</label>
+            <select id="blockStartField" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-zinc-200 outline-none"></select>
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Duration (hrs)</label>
+            <select id="blockDurationField" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-zinc-200 outline-none">
+              <option value="0.5" class="bg-zinc-900">30 min</option>
+              <option value="1" selected class="bg-zinc-900">1 hour</option>
+              <option value="1.5" class="bg-zinc-900">1.5 hours</option>
+              <option value="2" class="bg-zinc-900">2 hours</option>
+              <option value="3" class="bg-zinc-900">3 hours</option>
+            </select>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+          <input id="blockCompletedField" type="checkbox" class="accent-orange-500 rounded" />
+          Mark as completed
+        </label>
+        <div class="flex items-center justify-between pt-2">
+          <button id="deleteBlockBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-200 text-xs font-semibold">Delete</button>
+          <div class="flex gap-2 ml-auto">
+            <button id="cancelBlockBtn" type="button" class="px-3.5 py-2 rounded-xl glass-surface text-zinc-200 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 text-xs font-bold">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-md p-4">
+    <div class="bento-card w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Planner Settings, AI & Backups</h3>
+        <button id="closeSettingsBtn" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] text-zinc-300 block mb-1">Planner Title</label>
+          <input id="settingTitleInput" type="text" class="w-full glass-input rounded-xl px-3 py-2 text-xs text-white outline-none" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Water Goal</label>
+            <input id="settingWaterGoal" type="number" min="1" max="20" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-white font-mono outline-none" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Move Goal (m)</label>
+            <input id="settingMoveGoal" type="number" min="5" max="240" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-white font-mono outline-none" />
+          </div>
+          <div>
+            <label class="text-[11px] text-zinc-300 block mb-1">Pages Goal</label>
+            <input id="settingReadGoal" type="number" min="1" max="200" class="w-full glass-input rounded-xl px-2.5 py-2 text-xs text-white font-mono outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] text-zinc-300 font-semibold uppercase tracking-wider">Backup & Restore</span>
+          <span id="lastBackupLabel" class="text-[10px] font-mono text-zinc-400">No backup yet</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="exportDataBtn" class="px-3 py-1.5 rounded-xl bg-orange-500/20 border border-orange-400/40 hover:bg-orange-500 hover:text-zinc-950 text-orange-200 text-xs font-semibold transition-all">Export JSON</button>
+          <label class="px-3 py-1.5 rounded-xl glass-surface hover:bg-white/15 text-zinc-200 text-xs font-medium cursor-pointer">
+            Restore JSON
+            <input id="importDataInput" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="resetDataBtn" class="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-200 text-xs font-medium ml-auto">Reset Demo</button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] text-orange-300 font-semibold uppercase tracking-wider">Cloud Sync (Supabase)</span>
+          <span id="syncAuthStatus" class="text-[10px] font-mono text-zinc-400">Not connected</span>
+        </div>
+        <div class="space-y-2">
+          <input id="sbUrlInput" type="url" placeholder="Supabase Project URL (https://xxxx.supabase.co)" class="w-full glass-input rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+          <input id="sbKeyInput" type="password" placeholder="Supabase Anon Public Key" class="w-full glass-input rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+          <div id="sbAuthInputs" class="grid grid-cols-2 gap-2">
+            <input id="sbEmailInput" type="email" placeholder="Email" class="glass-input rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+            <input id="sbPassInput" type="password" placeholder="Password" class="glass-input rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="sbSignInBtn" type="button" class="px-3 py-1.5 rounded-xl bg-orange-500/20 border border-orange-400/40 hover:bg-orange-500 hover:text-zinc-950 text-orange-200 text-xs font-semibold transition-all">Sign In</button>
+            <button id="sbSignUpBtn" type="button" class="px-3 py-1.5 rounded-xl glass-surface hover:bg-white/15 text-zinc-200 text-xs font-medium">Sign Up</button>
+            <button id="sbSyncNowBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-orange-500/20 border border-orange-400/40 text-orange-200 text-xs font-semibold">Sync Now</button>
+            <button id="sbSignOutBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-red-500/20 text-red-200 text-xs font-medium ml-auto">Sign Out</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] text-orange-300 font-semibold uppercase tracking-wider">Gemini AI Upgrade (Optional)</span>
+          <span class="text-[10px] font-mono text-zinc-400">Stored locally</span>
+        </div>
+        <input id="geminiKeyInput" type="password" placeholder="Gemini API Key (leave blank for instant offline parser)" class="w-full glass-input rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 text-xs font-bold">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'life_tracker_2027_v1';
+      const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const MOOD_LABELS = ['Rough', 'Low', 'Okay', 'Good', 'Great'];
+      const ENERGY_LABELS = ['Drained', 'Low', 'Steady', 'High', 'Peak'];
+      const LIFE_AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth'];
+      const YEARS = [2026, 2027, 2028, 2029, 2030];
+      const HOUR_START = 6;
+      const HOUR_END = 22;
+      const HOUR_HEIGHT = 48;
+
+      // ==================== INTERACTIVE AUDIO ENGINE ====================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function playTone(type) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'click') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + 0.06);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+            osc.start(now);
+            osc.stop(now + 0.07);
+          } else if (type === 'water') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(360, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } else if (type === 'alert') {
+            [660, 880, 660, 880].forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(freq, now + idx * 0.11);
+              g.gain.setValueAtTime(0.09, now + idx * 0.11);
+              g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.15);
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              o.start(now + idx * 0.11);
+              o.stop(now + idx * 0.11 + 0.16);
+            });
+          } else if (type === 'chime') {
+            [523.25, 659.25, 783.99].forEach((freq, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(freq, now + idx * 0.07);
+              g.gain.setValueAtTime(0.07, now + idx * 0.07);
+              g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28);
+              o.connect(g);
+              g.connect(audioCtx.destination);
+              o.start(now + idx * 0.07);
+              o.stop(now + idx * 0.07 + 0.3);
+            });
+          }
+        } catch (e) {}
+      }
+
+      function celebrate() {
+        playTone('chime');
+        if (typeof window.confetti === 'function') {
+          window.confetti({
+            particleCount: 55,
+            spread: 65,
+            origin: { y: 0.65 },
+            colors: ['#ff6b1a', '#ffb07c', '#fbbf24', '#ffffff']
+          });
+        }
+      }
+
+      function spawnWaterBubbles() {
+        const vessel = document.getElementById('waterVessel');
+        if (!vessel) return;
+        for (let i = 0; i < 4; i++) {
+          const b = document.createElement('span');
+          const size = 4 + Math.random() * 5;
+          b.className = 'bubble';
+          b.style.width = `${size}px`;
+          b.style.height = `${size}px`;
+          b.style.left = `${14 + Math.random() * 40}px`;
+          b.style.animationDelay = `${i * 0.07}s`;
+          vessel.appendChild(b);
+          setTimeout(() => b.remove(), 1200);
+        }
+      }
+
+      document.addEventListener('pointermove', (e) => {
+        const card = e.target.closest('.bento-card');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
+
+      function toDateKey(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function fromDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateObj, delta) {
+        const d = new Date(dateObj);
+        d.setDate(d.getDate() + delta);
+        return d;
+      }
+
+      function getMonday(dateObj) {
+        const d = new Date(dateObj);
+        const day = d.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        d.setDate(d.getDate() + diff);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function uid() {
+        return Math.random().toString(36).slice(2, 9);
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function formatTime12(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+        const [hStr, mStr] = hhmm.split(':');
+        let h = Number(hStr);
+        const suffix = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${mStr} ${suffix}`;
+      }
+
+      function buildDefaultState() {
+        const today = new Date();
+        const todayKey = toDateKey(today);
+        const days = {};
+
+        for (let i = 13; i >= 0; i--) {
+          const d = addDays(today, -i);
+          const k = toDateKey(d);
+          const isToday = i === 0;
+          days[k] = {
+            water: isToday ? 4 : Math.min(8, 5 + (i % 4)),
+            sleep: [7.5, 6.8, 7.2, 8.0, 6.5, 7.6, 7.4][i % 7],
+            move: isToday ? 30 : (i % 3 === 0 ? 45 : 30),
+            moveHistory: [],
+            readingPages: isToday ? 0 : (i % 2 === 0 ? 20 : 12),
+            mood: isToday ? 3 : Math.min(4, 2 + (i % 3)),
+            energy: isToday ? 3 : Math.min(4, 2 + ((i + 1) % 3)),
+            journal: isToday
+              ? ''
+              : i === 1
+                ? 'Wrapped up deep work early and walked before sunset.'
+                : i === 2
+                  ? 'Kept things simple. Consistent beats intense.'
+                  : '',
+            brainDump: isToday
+              ? [
+                  { id: uid(), text: 'dentist tue 4pm' },
+                  { id: uid(), text: 'gym every mon wed fri 7am' },
+                  { id: uid(), text: 'plan weekend reset' }
+                ]
+              : [],
+            top3: isToday
+              ? [
+                  { id: uid(), text: 'Finish the proposal', done: false },
+                  { id: uid(), text: '30 minute walk', done: true },
+                  { id: uid(), text: 'Review 2027 goals', done: false }
+                ]
+              : [
+                  { id: uid(), text: 'Priority 1', done: true },
+                  { id: uid(), text: 'Priority 2', done: true },
+                  { id: uid(), text: 'Priority 3', done: i % 2 === 0 }
+                ],
+            plan: isToday
+              ? [
+                  { id: uid(), title: 'Morning pages', period: 'morning', time: '7:30am', done: true },
+                  { id: uid(), title: 'Deep work block', period: 'morning', time: '9:00am', done: true },
+                  { id: uid(), title: 'Project sync', period: 'afternoon', time: '1:30pm', done: false },
+                  { id: uid(), title: 'Evening walk', period: 'evening', time: '6:00pm', done: false }
+                ]
+              : [],
+            habitsDone: isToday
+              ? { h1: true, h2: false, h3: false, h4: true }
+              : { h1: i < 9, h2: i < 6, h3: i < 12, h4: i % 2 === 0 }
+          };
+        }
+
+        const nextHour = new Date(Date.now() + 30 * 60000);
+        const sampleTime = `${pad2(nextHour.getHours())}:${pad2(nextHour.getMinutes())}`;
+
+        return {
+          settings: {
+            title: '2027 PLANNER',
+            waterGoal: 8,
+            moveGoal: 45,
+            readGoal: 20,
+            bookTitle: 'Atomic Habits',
+            northStarWord: 'STEADY',
+            activeYear: 2027,
+            lastBackup: null
+          },
+          habits: [
+            { id: 'h1', name: 'Move for 30 minutes' },
+            { id: 'h2', name: 'Read before bed' },
+            { id: 'h3', name: 'Phone down by 10' },
+            { id: 'h4', name: 'Plan tomorrow' }
+          ],
+          reminders: [
+            { id: uid(), title: 'Drink water & stretch', time: sampleTime, done: false, fired: false },
+            { id: uid(), title: 'Phone down before bed', time: '22:00', done: false, fired: false }
+          ],
+          lifeWheel: {
+            Body: 7, Mind: 8, Work: 8, Money: 5, Love: 6, Family: 7, Fun: 5, Growth: 7
+          },
+          yearGoals: [
+            { id: uid(), year: 2027, text: 'Build a steady morning routine', area: 'Body', done: false },
+            { id: uid(), year: 2027, text: 'Read 12 books in 2027', area: 'Mind', done: false },
+            { id: uid(), year: 2027, text: 'Ship one flagship side project', area: 'Work', done: false },
+            { id: uid(), year: 2027, text: 'Keep 6 months emergency savings', area: 'Money', done: false },
+            { id: uid(), year: 2027, text: 'Weekly unplugged dinner', area: 'Family', done: true },
+            { id: uid(), year: 2027, text: 'Long walk past 10 mins daily', area: 'Body', done: true }
+          ],
+          weekBlocks: [
+            { id: uid(), dayIdx: 0, start: 7, duration: 1, title: 'Gym', type: 'routine', completed: true },
+            { id: uid(), dayIdx: 0, start: 9, duration: 2, title: 'Deep work', type: 'focus', completed: true },
+            { id: uid(), dayIdx: 0, start: 18, duration: 1, title: 'Walk', type: 'routine', completed: false },
+            { id: uid(), dayIdx: 1, start: 9, duration: 2, title: 'Deep work', type: 'focus', completed: false },
+            { id: uid(), dayIdx: 1, start: 14, duration: 1, title: 'Call Mom', type: 'call', completed: false },
+            { id: uid(), dayIdx: 2, start: 7, duration: 1, title: 'Gym', type: 'routine', completed: false },
+            { id: uid(), dayIdx: 2, start: 9, duration: 2, title: 'Deep work', type: 'focus', completed: false },
+            { id: uid(), dayIdx: 2, start: 15, duration: 1, title: 'Dentist', type: 'call', completed: false },
+            { id: uid(), dayIdx: 2, start: 18, duration: 1, title: 'Walk', type: 'routine', completed: false },
+            { id: uid(), dayIdx: 3, start: 9, duration: 2, title: 'Deep work', type: 'focus', completed: false },
+            { id: uid(), dayIdx: 3, start: 19, duration: 1.5, title: 'Dinner with friends', type: 'call', completed: false },
+            { id: uid(), dayIdx: 4, start: 7, duration: 1, title: 'Gym', type: 'routine', completed: false },
+            { id: uid(), dayIdx: 4, start: 10, duration: 2, title: 'Weekly review', type: 'focus', completed: false }
+          ],
+          days,
+          activeDateKey: todayKey
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && parsed.days) {
+              if (!Array.isArray(parsed.reminders)) parsed.reminders = [];
+              if (!parsed.settings.activeYear) parsed.settings.activeYear = 2027;
+              parsed.yearGoals = (parsed.yearGoals || []).map(g => ({ year: 2027, ...g }));
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return buildDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let activeTab = 'today';
+      let planFilter = 'all';
+      let yearAreaFilter = 'All';
+      let lifeWheelChart = null;
+      let lastUndoAction = null;
+      let toastTimer = null;
+      let draggedBlockId = null;
+      let activePopupReminderId = null;
+
+      // ==================== AI COMMAND PARSER ENGINE ====================
+      function parseTimeToHHMM(text) {
+        // Match "in X min(s)/hour(s)"
+        const relMatch = text.match(/\bin\s+(\d+)\s*(min|mins|minute|minutes|m|hr|hrs|hour|hours|h)\b/i);
+        if (relMatch) {
+          const amount = Number(relMatch[1]);
+          const unit = relMatch[2].toLowerCase();
+          const ms = unit.startsWith('h') ? amount * 3600000 : amount * 60000;
+          const target = new Date(Date.now() + ms);
+          return `${pad2(target.getHours())}:${pad2(target.getMinutes())}`;
+        }
+        // Match "at 7:30pm", "at 7pm", "19:30"
+        const absMatch = text.match(/\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+        if (absMatch) {
+          let h = Number(absMatch[1]);
+          const m = Number(absMatch[2] || 0);
+          const mer = absMatch[3].toLowerCase();
+          if (mer === 'pm' && h < 12) h += 12;
+          if (mer === 'am' && h === 12) h = 0;
+          return `${pad2(h)}:${pad2(m)}`;
+        }
+        const milMatch = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        if (milMatch) {
+          return `${pad2(Number(milMatch[1]))}:${milMatch[2]}`;
+        }
+        return null;
+      }
+
+      function inferPeriodFromTime(hhmm) {
+        if (!hhmm) return 'afternoon';
+        const h = Number(hhmm.split(':')[0]);
+        if (h < 12) return 'morning';
+        if (h < 17) return 'afternoon';
+        return 'evening';
+      }
+
+      function runAiCommand(rawText) {
+        const input = rawText.trim();
+        if (!input) return;
+        const day = ensureDay(state.activeDateKey);
+        const actions = [];
+
+        // Split compound instructions by newline, semicolon, or " & " / " and then "
+        const clauses = input
+          .split(/\n|;|\s+&\s+|\s+and\s+(?=(?:add|remind|log|set|create|read|sleep|drink|move|habit|task))/i)
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        clauses.forEach(clause => {
+          const lower = clause.toLowerCase();
+
+          // 1. REMINDER
+          if (/\b(remind|reminder|notify|alert)\b/i.test(lower)) {
+            const hhmm = parseTimeToHHMM(clause);
+            const fallback = new Date(Date.now() + 10 * 60000);
+            const finalTime = hhmm || `${pad2(fallback.getHours())}:${pad2(fallback.getMinutes())}`;
+            let title = clause
+              .replace(/^(?:please\s+)?(?:set\s+(?:a\s+)?)?(?:remind(?:er)?(?:\s+me)?|notify(?:\s+me)?|alert\s+me|alert)\s*/i, '')
+              .replace(/\bin\s+\d+\s*(?:min|mins|minute|minutes|m|hr|hrs|hour|hours|h)\b/i, '')
+              .replace(/\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i, '')
+              .replace(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/i, '')
+              .replace(/^(?:to|for|about)\s+/i, '')
+              .trim();
+            if (!title) title = 'Scheduled reminder';
+            state.reminders.push({ id: uid(), title, time: finalTime, done: false, fired: false });
+            actions.push(`Reminder set: "${title}" at ${formatTime12(finalTime)}`);
+            return;
+          }
+
+          // 2. HABIT(S)
+          if (/\bhabits?\b/i.test(lower)) {
+            const cleaned = clause.replace(/^(?:please\s+)?(?:add|create|new|track)\s+(?:\d+\s+)?habits?\s*:?\s*/i, '');
+            const items = cleaned.split(/,|\band\b/i).map(s => s.trim()).filter(Boolean);
+            items.forEach(name => {
+              state.habits.push({ id: 'h_' + uid(), name });
+              actions.push(`Added habit: "${name}"`);
+            });
+            return;
+          }
+
+          // 3. YEAR GOAL
+          if (/\b(goal|milestone|202\d\s+goal)\b/i.test(lower)) {
+            let area = 'Growth';
+            for (const a of LIFE_AREAS) {
+              if (new RegExp(`\\b${a}\\b`, 'i').test(clause)) { area = a; break; }
+            }
+            const text = clause
+              .replace(/^(?:please\s+)?(?:add|create|new)\s+(?:a\s+)?(?:202\d\s+)?(?:goal|milestone)\s*:?\s*/i, '')
+              .replace(new RegExp(`\\s+(?:in|under|for)\\s+${area}\\b`, 'i'), '')
+              .trim();
+            if (text) {
+              state.yearGoals.push({ id: uid(), year: state.settings.activeYear || 2027, text, area, done: false });
+              actions.push(`Added ${state.settings.activeYear || 2027} goal (${area}): "${text}"`);
+            }
+            return;
+          }
+
+          // 4. QUICK METRIC LOGS (water, move, pages, sleep)
+          let metricMatched = false;
+          const waterMatch = clause.match(/(\d+)\s*(?:glass(?:es)?\s+of\s+)?water/i) || clause.match(/water\s*\+?(\d+)/i);
+          if (waterMatch) {
+            const n = Number(waterMatch[1]);
+            day.water = Math.min(20, (day.water || 0) + n);
+            spawnWaterBubbles();
+            actions.push(`Logged +${n} water (${day.water}/${state.settings.waterGoal})`);
+            metricMatched = true;
+          }
+          const moveMatch = clause.match(/(\d+)\s*(?:m|min|mins|minutes)\s*(?:move|walk|workout|exercise|run)?/i) || clause.match(/move\s*\+?(\d+)/i);
+          if (moveMatch && /\b(move|walk|workout|exercise|run|log|m|min)\b/i.test(lower)) {
+            const n = Number(moveMatch[1]);
+            day.moveHistory = day.moveHistory || [];
+            day.moveHistory.push(day.move || 0);
+            day.move = (day.move || 0) + n;
+            actions.push(`Logged +${n}m Move (${day.move}m total)`);
+            metricMatched = true;
+          }
+          const readMatch = clause.match(/(\d+)\s*pages?/i);
+          if (readMatch) {
+            const n = Number(readMatch[1]);
+            day.readingPages = (day.readingPages || 0) + n;
+            actions.push(`Logged +${n} reading pages (${day.readingPages}/${state.settings.readGoal})`);
+            metricMatched = true;
+          }
+          const sleepMatch = clause.match(/(?:slept|sleep)\s*(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours)?/i);
+          if (sleepMatch) {
+            const n = Math.min(14, Math.max(0, Number(sleepMatch[1])));
+            day.sleep = n;
+            actions.push(`Updated sleep to ${n}h`);
+            metricMatched = true;
+          }
+          if (metricMatched) return;
+
+          // 5. TASKS (explicit "add task(s)" or fallback)
+          const cleanedTasks = clause.replace(/^(?:please\s+)?(?:add|create|new)\s+(?:\d+\s+)?(?:tasks?|to-?dos?|items?)\s*:?\s*/i, '');
+          const items = cleanedTasks.split(/,/).map(s => s.trim()).filter(Boolean);
+          items.forEach(item => {
+            const hhmm = parseTimeToHHMM(item);
+            const period = /\bmorning\b/i.test(item) ? 'morning'
+              : /\bevening|night\b/i.test(item) ? 'evening'
+              : inferPeriodFromTime(hhmm);
+            const cleanTitle = item
+              .replace(/\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i, '')
+              .replace(/\bin\s+(?:the\s+)?(?:morning|afternoon|evening)\b/i, '')
+              .trim();
+            day.plan.push({
+              id: uid(),
+              title: cleanTitle || item,
+              period,
+              time: hhmm ? formatTime12(hhmm) : '',
+              done: false
+            });
+            actions.push(`Added task (${period}): "${cleanTitle || item}"`);
+          });
+        });
+
+        saveState();
+        playTone('chime');
+        appendAiMessage(input, actions.length ? actions : ['No recognized items—try "add task ...", "add habit ...", or "remind me at 6pm to ..."']);
+        renderToday();
+      }
+
+      function appendAiMessage(userMsg, results) {
+        const feed = document.getElementById('aiFeed');
+        const block = document.createElement('div');
+        block.className = 'space-y-1';
+        block.innerHTML = `
+          <div class="text-[11px] text-orange-300/90 font-medium truncate">You: ${escapeHtml(userMsg)}</div>
+          <div class="px-2.5 py-1.5 rounded-xl bg-white/[0.06] border border-orange-400/25 text-[11px] text-zinc-100 space-y-0.5">
+            ${results.map(r => `<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-orange-400 flex-shrink-0"></span><span>${escapeHtml(r)}</span></div>`).join('')}
+          </div>
+        `;
+        feed.appendChild(block);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      // ==================== REMINDERS & POP-UP ENGINE ====================
+      function updateNotifButtonLabel() {
+        const btn = document.getElementById('enableNotifBtn');
+        if (!btn) return;
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          btn.textContent = 'Alerts: OS + In-App';
+          btn.classList.add('text-orange-300', 'border-orange-400/40');
+        } else {
+          btn.textContent = 'Alerts: In-App';
+        }
+      }
+
+      function triggerReminderPopup(rem) {
+        activePopupReminderId = rem.id;
+        document.getElementById('reminderPopupTitle').textContent = rem.title;
+        document.getElementById('reminderPopupTime').textContent = formatTime12(rem.time);
+        const pop = document.getElementById('reminderPopup');
+        pop.classList.remove('hidden');
+        playTone('alert');
+
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            new Notification(state.settings.title + ' Reminder', {
+              body: `${rem.title} (${formatTime12(rem.time)})`
+            });
+          } catch (e) {}
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function checkDueReminders() {
+        const now = new Date();
+        const currHHMM = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+        let changed = false;
+        state.reminders.forEach(rem => {
+          if (!rem.done && !rem.fired && rem.time === currHHMM) {
+            rem.fired = true;
+            changed = true;
+            triggerReminderPopup(rem);
+          }
+        });
+        if (changed) {
+          saveState();
+          renderReminders();
+        }
+      }
+
+      setInterval(checkDueReminders, 10000);
+
+      function renderReminders() {
+        const list = document.getElementById('remindersList');
+        if (!list) return;
+        list.innerHTML = '';
+        if (!state.reminders.length) {
+          list.innerHTML = `<div class="text-xs text-zinc-400 italic py-1">No reminders yet. Add one below or ask the AI Column.</div>`;
+          return;
+        }
+        const sorted = [...state.reminders].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        sorted.forEach(rem => {
+          const row = document.createElement('div');
+          row.className = 'group flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.07] hover:border-orange-400/35 transition-all';
+          row.innerHTML = `
+            <button class="check-circle ${rem.done ? 'checked' : ''}" aria-label="Toggle reminder">
+              ${rem.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-medium truncate ${rem.done ? 'line-through text-zinc-500' : 'text-zinc-100'}">${escapeHtml(rem.title)}</div>
+            </div>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-orange-500/15 text-orange-200">${escapeHtml(formatTime12(rem.time))}</span>
+            <button class="del-rem opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-400 transition-opacity" title="Delete reminder">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+          row.querySelector('.check-circle').addEventListener('click', () => {
+            rem.done = !rem.done;
+            playTone('click');
+            saveState();
+            renderReminders();
+          });
+          row.querySelector('.del-rem').addEventListener('click', () => {
+            playTone('click');
+            state.reminders = state.reminders.filter(x => x.id !== rem.id);
+            saveState();
+            renderReminders();
+          });
+          list.appendChild(row);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Focus Timer State
+      let timerTotalSecs = 25 * 60;
+      let timerRemaining = 25 * 60;
+      let timerInterval = null;
+
+      function formatTimer(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function updateTimerUI() {
+        const str = formatTimer(timerRemaining);
+        document.getElementById('timerDisplay').textContent = str;
+        document.getElementById('headerTimerReadout').textContent = str;
+        const pct = (timerRemaining / Math.max(1, timerTotalSecs)) * 100;
+        document.getElementById('timerProgressBar').style.width = `${pct}%`;
+        document.getElementById('timerStartPauseBtn').textContent = timerInterval ? 'Pause' : 'Start';
+      }
+
+      function setTimerMinutes(mins) {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        timerTotalSecs = mins * 60;
+        timerRemaining = timerTotalSecs;
+        document.querySelectorAll('.timer-preset').forEach(btn => {
+          const isMatch = Number(btn.dataset.preset) === mins;
+          btn.className = isMatch
+            ? 'timer-preset flex-1 py-1 rounded-lg bg-orange-500/25 border border-orange-400/50 text-[11px] font-mono text-orange-200'
+            : 'timer-preset flex-1 py-1 rounded-lg glass-surface text-[11px] font-mono text-zinc-300 hover:text-orange-300';
+        });
+        updateTimerUI();
+      }
+
+      function toggleTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          playTone('click');
+        } else {
+          playTone('click');
+          timerInterval = setInterval(() => {
+            if (timerRemaining > 0) {
+              timerRemaining--;
+              updateTimerUI();
+            } else {
+              clearInterval(timerInterval);
+              timerInterval = null;
+              updateTimerUI();
+              celebrate();
+              triggerReminderPopup({ id: 'timer', title: 'Focus session complete!', time: 'Done' });
+            }
+          }, 1000);
+        }
+        updateTimerUI();
+      }
+
+      function ensureDay(key) {
+        if (!state.days[key]) {
+          state.days[key] = {
+            water: 0, sleep: 7.0, move: 0, moveHistory: [],
+            readingPages: 0, mood: 2, energy: 2, journal: '',
+            brainDump: [],
+            top3: [
+              { id: uid(), text: 'Priority 1', done: false },
+              { id: uid(), text: 'Priority 2', done: false },
+              { id: uid(), text: 'Priority 3', done: false }
+            ],
+            plan: [],
+            habitsDone: {}
+          };
+        }
+        return state.days[key];
+      }
+
+      function computeDayScore(dayData) {
+        if (!dayData) return 0;
+        const wScore = Math.min(1, (dayData.water || 0) / Math.max(1, state.settings.waterGoal));
+        const mScore = Math.min(1, (dayData.move || 0) / Math.max(1, state.settings.moveGoal));
+        const rScore = Math.min(1, (dayData.readingPages || 0) / Math.max(1, state.settings.readGoal));
+        const totalHabits = state.habits.length || 1;
+        const doneHabits = state.habits.filter(h => dayData.habitsDone && dayData.habitsDone[h.id]).length;
+        const hScore = doneHabits / totalHabits;
+        const top3List = dayData.top3 || [];
+        const tScore = top3List.length ? top3List.filter(t => t.done).length / top3List.length : 0;
+        const planList = dayData.plan || [];
+        const pScore = planList.length ? planList.filter(p => p.done).length / planList.length : tScore;
+        const weighted = wScore * 0.15 + mScore * 0.15 + rScore * 0.1 + hScore * 0.25 + tScore * 0.2 + pScore * 0.15;
+        return Math.round(weighted * 100);
+      }
+
+      function computeHabitStreak(habitId) {
+        let streak = 0;
+        const base = fromDateKey(state.activeDateKey);
+        for (let i = 0; i < 365; i++) {
+          const k = toDateKey(addDays(base, -i));
+          const d = state.days[k];
+          if (d && d.habitsDone && d.habitsDone[habitId]) {
+            streak++;
+          } else {
+            if (i === 0) continue;
+            break;
+          }
+        }
+        return streak;
+      }
+
+      function showUndoToast(message, undoFn) {
+        lastUndoAction = undoFn;
+        const toast = document.getElementById('undoToast');
+        document.getElementById('undoToastMsg').textContent = message;
+        document.getElementById('undoToastBtn').classList.toggle('hidden', typeof undoFn !== 'function');
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+          lastUndoAction = null;
+        }, 4500);
+      }
+
+      // ==================== RENDERING: TODAY ====================
+      function renderToday() {
+        const key = state.activeDateKey;
+        const day = ensureDay(key);
+        const dateObj = fromDateKey(key);
+        const activeYr = state.settings.activeYear || 2027;
+
+        document.getElementById('headerTitle').textContent = state.settings.title;
+        document.getElementById('yearTabLabel').textContent = String(activeYr);
+        document.getElementById('northStarHeading').innerHTML = `<i data-lucide="compass" class="w-3.5 h-3.5"></i>${activeYr} Focus`;
+        document.getElementById('heroDateText').innerHTML = `${MONTHS[dateObj.getMonth()]} <span class="text-orange-400 text-glow">${dateObj.getDate()}</span>`;
+        document.getElementById('heroWeekday').textContent = WEEKDAYS[dateObj.getDay()];
+        document.getElementById('heroYear').textContent = dateObj.getFullYear();
+
+        const hr = new Date().getHours();
+        document.getElementById('heroGreeting').textContent =
+          hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+
+        // Daily Ring
+        const score = computeDayScore(day);
+        const circ = 2 * Math.PI * 48;
+        document.getElementById('dailyScoreArc').style.strokeDashoffset = circ - (score / 100) * circ;
+        document.getElementById('dailyScorePct').textContent = `${score}%`;
+
+        // Reminders
+        renderReminders();
+        updateNotifButtonLabel();
+
+        // Brain Dump
+        const dumpEl = document.getElementById('brainDumpList');
+        dumpEl.innerHTML = '';
+        if (!day.brainDump.length) {
+          dumpEl.innerHTML = `<div class="text-xs text-zinc-400 italic py-2">Mind is clear. Capture anything swirling around.</div>`;
+        } else {
+          day.brainDump.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07] hover:border-orange-400/40 hover:bg-white/[0.07] transition-all';
+            row.innerHTML = `
+              <span class="text-xs text-zinc-100 truncate">${escapeHtml(item.text)}</span>
+              <div class="flex items-center gap-1 opacity-75 group-hover:opacity-100">
+                <button class="promote-btn p-1 text-zinc-300 hover:text-orange-300" title="Promote to Today's Plan">
+                  <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>
+                </button>
+                <button class="remove-dump-btn p-1 text-zinc-400 hover:text-red-400" title="Remove">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+            row.querySelector('.promote-btn').addEventListener('click', () => {
+              playTone('click');
+              day.plan.push({ id: uid(), title: item.text, period: 'afternoon', time: '', done: false });
+              day.brainDump = day.brainDump.filter(x => x.id !== item.id);
+              saveState();
+              renderToday();
+              showUndoToast(`Moved "${item.text}" to Today's Plan`, null);
+            });
+            row.querySelector('.remove-dump-btn').addEventListener('click', () => {
+              playTone('click');
+              day.brainDump = day.brainDump.filter(x => x.id !== item.id);
+              saveState();
+              renderToday();
+            });
+            dumpEl.appendChild(row);
+          });
+        }
+
+        // Top 3
+        const top3El = document.getElementById('top3List');
+        top3El.innerHTML = '';
+        const topDone = day.top3.filter(t => t.done).length;
+        document.getElementById('top3Badge').textContent = `${topDone} / ${day.top3.length}`;
+        day.top3.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.045] border border-white/[0.08] hover:border-white/15 transition-colors';
+          row.innerHTML = `
+            <button class="check-circle ${item.done ? 'checked' : ''}" aria-label="Toggle priority">
+              ${item.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+            </button>
+            <input type="text" value="${escapeAttr(item.text)}" class="flex-1 bg-transparent text-xs sm:text-sm outline-none ${item.done ? 'line-through text-zinc-400' : 'text-zinc-100'}" />
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            item.done = !item.done;
+            saveState();
+            const allDone = day.top3.every(t => t.done);
+            if (item.done && allDone) celebrate();
+            else playTone('click');
+            renderToday();
+          });
+          row.querySelector('input').addEventListener('change', (e) => {
+            item.text = e.target.value.trim() || 'Priority';
+            saveState();
+          });
+          top3El.appendChild(row);
+        });
+
+        // Today's Plan grouped + filtered
+        const planContainer = document.getElementById('planGroupsContainer');
+        planContainer.innerHTML = '';
+        const totalPlan = day.plan.length;
+        const donePlan = day.plan.filter(p => p.done).length;
+        document.getElementById('planCounter').textContent = `${donePlan}/${totalPlan}`;
+        ['morning', 'afternoon', 'evening'].forEach(period => {
+          const items = day.plan.filter(p => {
+            if (p.period !== period) return false;
+            if (planFilter === 'active') return !p.done;
+            if (planFilter === 'done') return p.done;
+            return true;
+          });
+          const group = document.createElement('div');
+          group.innerHTML = `<div class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">${period}</div>`;
+          if (!items.length) {
+            group.innerHTML += `<div class="text-[11px] text-zinc-500 italic">No tasks</div>`;
+          } else {
+            const list = document.createElement('div');
+            list.className = 'space-y-1.5';
+            items.forEach(task => {
+              const row = document.createElement('div');
+              row.className = 'group flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-transparent hover:border-white/[0.09] transition-all';
+              row.innerHTML = `
+                <button class="check-circle ${task.done ? 'checked' : ''}" aria-label="Toggle task">
+                  ${task.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                </button>
+                <span class="flex-1 text-xs ${task.done ? 'line-through text-zinc-500' : 'text-zinc-100'}">${escapeHtml(task.title)}</span>
+                ${task.time ? `<span class="text-[10px] font-mono text-zinc-400">${escapeHtml(task.time)}</span>` : ''}
+                <button class="del-plan opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-400 transition-opacity" aria-label="Delete task">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              `;
+              row.querySelector('.check-circle').addEventListener('click', () => {
+                task.done = !task.done;
+                playTone('click');
+                saveState();
+                renderToday();
+              });
+              row.querySelector('.del-plan').addEventListener('click', () => {
+                playTone('click');
+                day.plan = day.plan.filter(x => x.id !== task.id);
+                saveState();
+                renderToday();
+              });
+              list.appendChild(row);
+            });
+            group.appendChild(list);
+          }
+          planContainer.appendChild(group);
+        });
+
+        // Water
+        const wGoal = state.settings.waterGoal;
+        const wVal = day.water || 0;
+        const wPct = Math.min(100, (wVal / Math.max(1, wGoal)) * 100);
+        document.getElementById('waterGoalLabel').textContent = wVal >= wGoal ? 'goal hit!' : `tap glass • goal ${wGoal}`;
+        document.getElementById('waterGoalNum').textContent = wGoal;
+        document.getElementById('waterCount').textContent = wVal;
+        document.getElementById('waterLiquid').style.height = `${wPct}%`;
+        const wDots = document.getElementById('waterDots');
+        wDots.innerHTML = '';
+        for (let i = 1; i <= wGoal; i++) {
+          const dot = document.createElement('button');
+          dot.className = `w-2.5 h-2.5 rounded-full transition-all ${i <= wVal ? 'bg-orange-400 shadow-[0_0_8px_#ff6b1a] scale-110' : 'bg-white/15 hover:bg-white/35'}`;
+          dot.title = `Set to ${i}`;
+          dot.addEventListener('click', () => {
+            const wasBelow = day.water < wGoal;
+            day.water = i;
+            spawnWaterBubbles();
+            if (wasBelow && day.water >= wGoal) celebrate();
+            else playTone('water');
+            saveState();
+            renderToday();
+          });
+          wDots.appendChild(dot);
+        }
+
+        // Sleep 7-night interactive bars
+        document.getElementById('sleepHoursText').textContent = (day.sleep || 0).toFixed(1);
+        const sleepBarsEl = document.getElementById('sleepBars');
+        const sleepLabelsEl = document.getElementById('sleepBarLabels');
+        sleepBarsEl.innerHTML = '';
+        sleepLabelsEl.innerHTML = '';
+        let sleepSum = 0;
+        for (let i = 6; i >= 0; i--) {
+          const d = addDays(dateObj, -i);
+          const dk = toDateKey(d);
+          const val = (state.days[dk] && state.days[dk].sleep) ? state.days[dk].sleep : 0;
+          sleepSum += val;
+          const pct = Math.min(100, Math.max(10, (val / 10) * 100));
+          const isCurr = i === 0;
+          const barWrap = document.createElement('button');
+          barWrap.className = 'flex-1 h-full flex items-end group cursor-pointer';
+          barWrap.title = `${dk}: ${val.toFixed(1)}h (click to jump)`;
+          barWrap.innerHTML = `<div class="w-full rounded-t-md transition-all duration-300 ${isCurr ? 'bg-gradient-to-t from-orange-600 to-amber-300 shadow-[0_0_14px_rgba(255,107,26,0.6)]' : 'bg-white/20 group-hover:bg-orange-400/70'}" style="height:${pct}%"></div>`;
+          barWrap.addEventListener('click', () => {
+            playTone('click');
+            state.activeDateKey = dk;
+            saveState();
+            renderToday();
+          });
+          sleepBarsEl.appendChild(barWrap);
+
+          const lbl = document.createElement('span');
+          lbl.className = `flex-1 text-center ${isCurr ? 'text-orange-300 font-bold' : ''}`;
+          lbl.textContent = WEEKDAYS[d.getDay()][0];
+          sleepLabelsEl.appendChild(lbl);
+        }
+        document.getElementById('sleepAvgLabel').textContent = `7-night avg ${(sleepSum / 7).toFixed(1)}h`;
+
+        // Move
+        const mGoal = state.settings.moveGoal;
+        const mVal = day.move || 0;
+        const mCirc = 2 * Math.PI * 35;
+        document.getElementById('moveGoalLabel').textContent = `goal ${mGoal}m`;
+        document.getElementById('moveMinsText').textContent = mVal;
+        document.getElementById('moveArc').style.strokeDashoffset = mCirc - Math.min(1, mVal / Math.max(1, mGoal)) * mCirc;
+
+        // Habits
+        const habitsEl = document.getElementById('habitsList');
+        habitsEl.innerHTML = '';
+        const hDoneCount = state.habits.filter(h => day.habitsDone && day.habitsDone[h.id]).length;
+        document.getElementById('habitsCounter').textContent = `${hDoneCount} / ${state.habits.length} done`;
+        state.habits.forEach(habit => {
+          const checked = Boolean(day.habitsDone && day.habitsDone[habit.id]);
+          const streak = computeHabitStreak(habit.id);
+          const row = document.createElement('div');
+          row.className = 'group flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.07] hover:border-orange-400/35 transition-all';
+          let dotsHtml = '';
+          for (let i = 9; i >= 0; i--) {
+            const dk = toDateKey(addDays(dateObj, -i));
+            const hd = state.days[dk] && state.days[dk].habitsDone && state.days[dk].habitsDone[habit.id];
+            dotsHtml += `<span class="w-1.5 h-1.5 rounded-full ${hd ? 'bg-orange-400 shadow-[0_0_6px_#ff6b1a]' : 'bg-white/15'}"></span>`;
+          }
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <button class="check-circle ${checked ? 'checked' : ''}" aria-label="Toggle habit">
+                ${checked ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+              </button>
+              <span class="text-xs sm:text-sm truncate ${checked ? 'text-zinc-400' : 'text-zinc-100'}">${escapeHtml(habit.name)}</span>
+            </div>
+            <div class="hidden sm:flex items-center gap-1">${dotsHtml}</div>
+            <span class="text-[11px] font-mono text-orange-300 font-semibold w-7 text-right tabular-nums">${streak}</span>
+            <button class="del-habit opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-400 transition-opacity" title="Delete habit">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+          row.querySelector('.check-circle').addEventListener('click', () => {
+            day.habitsDone[habit.id] = !checked;
+            saveState();
+            const nowAllDone = state.habits.length > 0 && state.habits.every(h => day.habitsDone[h.id]);
+            if (!checked && nowAllDone) celebrate();
+            else playTone('click');
+            renderToday();
+          });
+          row.querySelector('.del-habit').addEventListener('click', () => {
+            playTone('click');
+            state.habits = state.habits.filter(h => h.id !== habit.id);
+            saveState();
+            renderToday();
+          });
+          habitsEl.appendChild(row);
+        });
+
+        // Streaks card
+        const streaksEl = document.getElementById('streaksList');
+        streaksEl.innerHTML = '';
+        const rankedHabits = state.habits
+          .map(h => ({ name: h.name, streak: computeHabitStreak(h.id) }))
+          .sort((a, b) => b.streak - a.streak)
+          .slice(0, 3);
+        rankedHabits.forEach(item => {
+          const el = document.createElement('div');
+          el.className = 'flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07]';
+          el.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-base font-mono font-bold text-orange-300 text-glow tabular-nums w-6">${item.streak}</span>
+              <span class="text-xs font-medium text-zinc-100 truncate">${escapeHtml(item.name)}</span>
+            </div>
+            <i data-lucide="flame" class="w-3.5 h-3.5 ${item.streak > 0 ? 'text-orange-400' : 'text-zinc-600'} flex-shrink-0"></i>
+          `;
+          streaksEl.appendChild(el);
+        });
+
+        // Reading
+        const rGoal = state.settings.readGoal;
+        const rPages = day.readingPages || 0;
+        document.getElementById('readingGoalLabel').textContent = `${rGoal} / day`;
+        document.getElementById('readingGoalNum').textContent = rGoal;
+        document.getElementById('bookTitleInput').value = state.settings.bookTitle;
+        document.getElementById('readingPagesText').textContent = rPages;
+        document.getElementById('readingBar').style.width = `${Math.min(100, (rPages / Math.max(1, rGoal)) * 100)}%`;
+
+        // Check-In
+        renderSignalBars('moodBars', day.mood, MOOD_LABELS, 'moodLabel', val => {
+          day.mood = val;
+          playTone('click');
+          saveState();
+          renderToday();
+        });
+        renderSignalBars('energyBars', day.energy, ENERGY_LABELS, 'energyLabel', val => {
+          day.energy = val;
+          playTone('click');
+          saveState();
+          renderToday();
+        });
+
+        // Journal
+        document.getElementById('journalInput').value = day.journal || '';
+        const recentEl = document.getElementById('recentJournalLines');
+        recentEl.innerHTML = '';
+        for (let i = 1; i <= 2; i++) {
+          const d = addDays(dateObj, -i);
+          const dk = toDateKey(d);
+          const line = state.days[dk] && state.days[dk].journal;
+          if (line) {
+            const p = document.createElement('div');
+            p.className = 'truncate';
+            p.innerHTML = `<span class="font-mono text-zinc-500 mr-1.5">${MONTHS[d.getMonth()]} ${d.getDate()}:</span>${escapeHtml(line)}`;
+            recentEl.appendChild(p);
+          }
+        }
+
+        // North Star
+        document.getElementById('northStarWordInput').value = state.settings.northStarWord;
+        const nsEl = document.getElementById('northStarMilestones');
+        nsEl.innerHTML = '';
+        state.yearGoals.filter(g => (g.year || 2027) === activeYr).slice(0, 3).forEach(g => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          row.innerHTML = `
+            <span class="w-1.5 h-1.5 rounded-full ${g.done ? 'bg-orange-400 shadow-[0_0_6px_#ff6b1a]' : 'bg-white/30'}"></span>
+            <span class="truncate ${g.done ? 'line-through text-zinc-400' : 'text-zinc-100'}">${escapeHtml(g.text)}</span>
+          `;
+          nsEl.appendChild(row);
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderSignalBars(containerId, activeIdx, labels, labelId, onSelect) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        document.getElementById(labelId).textContent = labels[activeIdx] || labels[2];
+        labels.forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          const active = idx <= activeIdx;
+          const height = 10 + idx * 4;
+          btn.className = 'h-8 flex items-end justify-center p-1 rounded-xl bg-white/[0.045] hover:bg-white/[0.1] border border-white/[0.08] transition-all active:scale-95';
+          btn.title = lbl;
+          btn.innerHTML = `<span class="w-full rounded-sm transition-all ${active ? 'bg-gradient-to-t from-orange-600 to-amber-300 shadow-[0_0_10px_rgba(255,107,26,0.6)]' : 'bg-white/15'}" style="height:${height}px"></span>`;
+          btn.addEventListener('click', () => onSelect(idx));
+          container.appendChild(btn);
+        });
+      }
+
+      // ==================== RENDERING: WEEK ====================
+      function renderWeek() {
+        const monday = getMonday(fromDateKey(state.activeDateKey));
+        const sunday = addDays(monday, 6);
+        document.getElementById('weekRangeTitle').textContent =
+          `${MONTHS[monday.getMonth()]} ${monday.getDate()} – ${MONTHS[sunday.getMonth()]} ${sunday.getDate()}, ${sunday.getFullYear()}`;
+
+        const header = document.getElementById('weekGridHeader');
+        header.innerHTML = `<div class="p-2 text-[10px] font-mono text-zinc-500 flex items-center justify-center">TIME</div>`;
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(monday, i);
+          const isActive = toDateKey(d) === state.activeDateKey;
+          const cell = document.createElement('div');
+          cell.className = `p-2.5 text-center border-l border-white/[0.07] ${isActive ? 'bg-orange-500/15' : ''}`;
+          cell.innerHTML = `
+            <div class="text-[10px] font-semibold uppercase tracking-wider ${isActive ? 'text-orange-300' : 'text-zinc-400'}">${SHORT_DAYS[i]}</div>
+            <div class="text-sm font-mono font-bold mt-0.5 ${isActive ? 'text-orange-300 text-glow' : 'text-zinc-100'}">${d.getDate()}</div>
+          `;
+          header.appendChild(cell);
+        }
+
+        const body = document.getElementById('weekGridBody');
+        body.innerHTML = '';
+        const totalHours = HOUR_END - HOUR_START;
+
+        const axis = document.createElement('div');
+        axis.style.height = `${totalHours * HOUR_HEIGHT}px`;
+        for (let h = HOUR_START; h < HOUR_END; h++) {
+          const lbl = document.createElement('div');
+          lbl.style.height = `${HOUR_HEIGHT}px`;
+          lbl.className = 'text-[10px] font-mono text-zinc-400 pr-2 text-right pt-1 border-t border-white/[0.06]';
+          lbl.textContent = h === 12 ? '12pm' : h > 12 ? `${h - 12}pm` : `${h}am`;
+          axis.appendChild(lbl);
+        }
+        body.appendChild(axis);
+
+        for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+          const col = document.createElement('div');
+          col.className = 'relative border-l border-white/[0.07]';
+          col.style.height = `${totalHours * HOUR_HEIGHT}px`;
+
+          for (let h = HOUR_START; h < HOUR_END; h++) {
+            const slot = document.createElement('div');
+            slot.style.height = `${HOUR_HEIGHT}px`;
+            slot.className = 'border-t border-white/[0.05] hover:bg-orange-500/[0.08] cursor-pointer transition-colors';
+            slot.addEventListener('click', (e) => {
+              if (e.target !== slot) return;
+              playTone('click');
+              openBlockModal(null, dayIdx, h);
+            });
+            slot.addEventListener('dragover', (e) => e.preventDefault());
+            slot.addEventListener('drop', (e) => {
+              e.preventDefault();
+              if (!draggedBlockId) return;
+              const blk = state.weekBlocks.find(b => b.id === draggedBlockId);
+              if (blk) {
+                const prev = { dayIdx: blk.dayIdx, start: blk.start };
+                blk.dayIdx = dayIdx;
+                blk.start = h;
+                playTone('click');
+                saveState();
+                renderWeek();
+                showUndoToast(`Moved "${blk.title}"`, () => {
+                  blk.dayIdx = prev.dayIdx;
+                  blk.start = prev.start;
+                  saveState();
+                  renderWeek();
+                });
+              }
+              draggedBlockId = null;
+            });
+            col.appendChild(slot);
+          }
+
+          state.weekBlocks
+            .filter(b => b.dayIdx === dayIdx)
+            .forEach(blk => {
+              const el = document.createElement('div');
+              el.draggable = true;
+              el.className = `week-block type-${blk.type} ${blk.completed ? 'completed' : ''}`;
+              el.style.top = `${(blk.start - HOUR_START) * HOUR_HEIGHT + 2}px`;
+              el.style.height = `${Math.max(24, blk.duration * HOUR_HEIGHT - 4)}px`;
+              el.innerHTML = `
+                <div class="font-semibold text-zinc-100 truncate leading-tight">${escapeHtml(blk.title)}</div>
+                <div class="text-[10px] font-mono text-zinc-300/80">${blk.duration}h</div>
+              `;
+              el.addEventListener('dragstart', () => { draggedBlockId = blk.id; });
+              el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                playTone('click');
+                openBlockModal(blk);
+              });
+              col.appendChild(el);
+            });
+
+          body.appendChild(col);
+        }
+
+        let scoreSum = 0, sleepSum = 0, moveSum = 0, loggedDays = 0;
+        for (let i = 0; i < 7; i++) {
+          const dk = toDateKey(addDays(monday, i));
+          const d = state.days[dk];
+          if (d) {
+            scoreSum += computeDayScore(d);
+            sleepSum += d.sleep || 0;
+            moveSum += d.move || 0;
+            loggedDays++;
+          }
+        }
+        const totalScheduled = state.weekBlocks.reduce((acc, b) => acc + Number(b.duration || 0), 0);
+        document.getElementById('wkStatScore').textContent = loggedDays ? `${Math.round(scoreSum / loggedDays)}%` : '—';
+        document.getElementById('wkStatSleep').textContent = loggedDays ? `${(sleepSum / loggedDays).toFixed(1)}h` : '—';
+        document.getElementById('wkStatMove').textContent = `${moveSum}m`;
+        document.getElementById('wkStatHours').textContent = `${totalScheduled.toFixed(1)}h`;
+      }
+
+      // ==================== RENDERING: MULTI-YEAR ====================
+      function renderYear() {
+        const activeYr = state.settings.activeYear || 2027;
+        document.getElementById('yearTabLabel').textContent = String(activeYr);
+        document.getElementById('lifeWheelTitle').innerHTML = `<i data-lucide="sliders" class="w-3.5 h-3.5 text-orange-400"></i>${activeYr} Life Wheel`;
+        document.getElementById('yearGoalsHeading').innerHTML = `<i data-lucide="flag" class="w-3.5 h-3.5 text-orange-400"></i>${activeYr} Goals & Milestones`;
+
+        // Year Selector Pills
+        const yrBar = document.getElementById('yearSelectorBar');
+        yrBar.innerHTML = '';
+        YEARS.forEach(yr => {
+          const btn = document.createElement('button');
+          const act = yr === activeYr;
+          btn.className = `pill-filter ${act ? 'active' : ''} px-3 py-1 rounded-xl text-xs font-mono font-bold border border-white/10 ${act ? '' : 'text-zinc-400 hover:text-white'} transition-all`;
+          btn.textContent = String(yr);
+          btn.addEventListener('click', () => {
+            state.settings.activeYear = yr;
+            playTone('click');
+            saveState();
+            renderYear();
+          });
+          yrBar.appendChild(btn);
+        });
+
+        const slidersEl = document.getElementById('lifeWheelSliders');
+        slidersEl.innerHTML = '';
+        let sum = 0, lowestArea = LIFE_AREAS[0], lowestVal = 11;
+
+        LIFE_AREAS.forEach(area => {
+          const val = state.lifeWheel[area] ?? 5;
+          sum += val;
+          if (val < lowestVal) { lowestVal = val; lowestArea = area; }
+          const wrap = document.createElement('div');
+          wrap.innerHTML = `
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-medium text-zinc-100">${area}</span>
+              <span class="font-mono font-bold text-orange-300 tabular-nums">${val}</span>
+            </div>
+            <input type="range" min="0" max="10" step="1" value="${val}" class="accent-slider" data-area="${area}" />
+          `;
+          wrap.querySelector('input').addEventListener('input', (e) => {
+            state.lifeWheel[area] = Number(e.target.value);
+            saveState();
+            updateRadarOnly();
+            wrap.querySelector('.text-orange-300').textContent = e.target.value;
+          });
+          slidersEl.appendChild(wrap);
+        });
+
+        document.getElementById('lifeWheelAvg').textContent = `Avg: ${(sum / LIFE_AREAS.length).toFixed(1)} / 10`;
+        document.getElementById('lowestAreaCallout').innerHTML = `
+          <i data-lucide="lightbulb" class="w-4 h-4 text-orange-300 flex-shrink-0"></i>
+          <span>Lowest right now: <strong class="text-orange-300">${lowestArea}</strong> (${lowestVal}/10). Consider focusing your next ${activeYr} habit there.</span>
+        `;
+
+        const canvas = document.getElementById('lifeWheelChart');
+        const values = LIFE_AREAS.map(a => state.lifeWheel[a] ?? 5);
+        if (lifeWheelChart) {
+          lifeWheelChart.data.datasets[0].data = values;
+          lifeWheelChart.update();
+        } else if (window.Chart) {
+          lifeWheelChart = new Chart(canvas.getContext('2d'), {
+            type: 'radar',
+            data: {
+              labels: LIFE_AREAS,
+              datasets: [{
+                label: 'Life Balance',
+                data: values,
+                fill: true,
+                backgroundColor: 'rgba(255, 107, 26, 0.28)',
+                borderColor: '#ff8c42',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#ffb07c',
+                pointBorderColor: '#09090b',
+                pointBorderWidth: 2,
+                pointRadius: 4.5
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                r: {
+                  min: 0, max: 10,
+                  ticks: { stepSize: 2, display: false },
+                  grid: { color: 'rgba(255,255,255,0.1)' },
+                  angleLines: { color: 'rgba(255,255,255,0.1)' },
+                  pointLabels: { color: '#f4f4f5', font: { size: 12, weight: '600', family: 'Inter' } }
+                }
+              },
+              plugins: { legend: { display: false } }
+            }
+          });
+        }
+
+        const filterWrap = document.getElementById('yearAreaFilters');
+        filterWrap.innerHTML = '';
+        ['All', ...LIFE_AREAS].forEach(area => {
+          const btn = document.createElement('button');
+          const act = yearAreaFilter === area;
+          btn.className = `pill-filter ${act ? 'active' : ''} px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 ${act ? '' : 'text-zinc-400 hover:text-white'} transition-all`;
+          btn.textContent = area;
+          btn.addEventListener('click', () => {
+            yearAreaFilter = area;
+            playTone('click');
+            renderYear();
+          });
+          filterWrap.appendChild(btn);
+        });
+
+        const areaSelect = document.getElementById('newYearGoalArea');
+        areaSelect.innerHTML = LIFE_AREAS.map(a => `<option value="${a}" class="bg-zinc-900">${a}</option>`).join('');
+
+        const goalsEl = document.getElementById('yearGoalsList');
+        goalsEl.innerHTML = '';
+        const yrGoals = state.yearGoals.filter(g => (g.year || 2027) === activeYr);
+        const filteredGoals = yearAreaFilter === 'All' ? yrGoals : yrGoals.filter(g => g.area === yearAreaFilter);
+        const gDone = yrGoals.filter(g => g.done).length;
+        document.getElementById('yearGoalsCounter').textContent = `${gDone} / ${yrGoals.length} done`;
+
+        if (!filteredGoals.length) {
+          goalsEl.innerHTML = `<div class="col-span-full text-xs text-zinc-400 italic py-2">No ${activeYr} goals in ${yearAreaFilter} yet. Add one below or ask the AI Column.</div>`;
+        } else {
+          filteredGoals.forEach(goal => {
+            const card = document.createElement('div');
+            card.className = 'group flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.045] border border-white/[0.08] hover:border-orange-400/40 transition-all';
+            card.innerHTML = `
+              <button class="check-circle ${goal.done ? 'checked' : ''}">
+                ${goal.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-medium truncate ${goal.done ? 'line-through text-zinc-400' : 'text-zinc-100'}">${escapeHtml(goal.text)}</div>
+                <div class="text-[10px] font-mono text-orange-300/90">${escapeHtml(goal.area)}</div>
+              </div>
+              <button class="del-goal opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-red-400 transition-opacity">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            `;
+            card.querySelector('.check-circle').addEventListener('click', () => {
+              goal.done = !goal.done;
+              if (goal.done) celebrate();
+              else playTone('click');
+              saveState();
+              renderYear();
+            });
+            card.querySelector('.del-goal').addEventListener('click', () => {
+              playTone('click');
+              state.yearGoals = state.yearGoals.filter(x => x.id !== goal.id);
+              saveState();
+              renderYear();
+            });
+            goalsEl.appendChild(card);
+          });
+        }
+
+        const grid = document.getElementById('heatmapGrid');
+        const tooltip = document.getElementById('heatmapTooltip');
+        grid.innerHTML = '';
+        const endDate = fromDateKey(state.activeDateKey);
+        const startDate = addDays(endDate, -364);
+        for (let i = 0; i < 365; i++) {
+          const d = addDays(startDate, i);
+          const dk = toDateKey(d);
+          const score = state.days[dk] ? computeDayScore(state.days[dk]) : -1;
+          const cell = document.createElement('div');
+          let bg = 'bg-white/[0.08]';
+          if (score >= 80) bg = 'bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.6)]';
+          else if (score >= 60) bg = 'bg-orange-500';
+          else if (score >= 35) bg = 'bg-orange-700/85';
+          else if (score > 0) bg = 'bg-orange-950/90';
+          cell.className = `heatmap-cell ${bg}`;
+          cell.addEventListener('mouseenter', () => {
+            tooltip.textContent = `${dk}: ${score >= 0 ? score + '% completed' : 'No entry'}`;
+          });
+          cell.addEventListener('click', () => {
+            playTone('click');
+            state.activeDateKey = dk;
+            saveState();
+            switchTab('today');
+          });
+          grid.appendChild(cell);
+        }
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateRadarOnly() {
+        const activeYr = state.settings.activeYear || 2027;
+        let sum = 0, lowestArea = LIFE_AREAS[0], lowestVal = 11;
+        const values = LIFE_AREAS.map(a => {
+          const v = state.lifeWheel[a] ?? 5;
+          sum += v;
+          if (v < lowestVal) { lowestVal = v; lowestArea = a; }
+          return v;
+        });
+        document.getElementById('lifeWheelAvg').textContent = `Avg: ${(sum / LIFE_AREAS.length).toFixed(1)} / 10`;
+        document.getElementById('lowestAreaCallout').innerHTML = `
+          <i data-lucide="lightbulb" class="w-4 h-4 text-orange-300 flex-shrink-0"></i>
+          <span>Lowest right now: <strong class="text-orange-300">${lowestArea}</strong> (${lowestVal}/10). Consider focusing your next ${activeYr} habit there.</span>
+        `;
+        if (lifeWheelChart) {
+          lifeWheelChart.data.datasets[0].data = values;
+          lifeWheelChart.update();
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // ==================== QUICK COMMAND PALETTE ====================
+      const COMMANDS = [
+        { label: 'Focus AI Command Column', icon: 'wand-sparkles', run: () => { switchTab('today'); document.getElementById('aiCommandInput').focus(); } },
+        { label: 'Test Pop-up Reminder Alert', icon: 'bell-ring', run: () => triggerReminderPopup({ id: 'test', title: 'Sample Reminder: Hydrate & Stretch!', time: 'Now' }) },
+        { label: 'Add +1 glass of water', icon: 'droplets', run: () => document.getElementById('waterPlusBtn').click() },
+        { label: 'Log +10 minutes Move', icon: 'activity', run: () => document.querySelector('[data-move-delta="10"]').click() },
+        { label: 'Log +10 pages Reading', icon: 'book-open', run: () => document.querySelector('[data-read-delta="10"]').click() },
+        { label: 'Start 25m Focus Timer', icon: 'timer', run: () => { setTimerMinutes(25); document.getElementById('timerPopover').classList.remove('hidden'); toggleTimer(); } },
+        { label: 'Switch to Today view', icon: 'layout-dashboard', run: () => switchTab('today') },
+        { label: 'Switch to Week calendar', icon: 'calendar-days', run: () => switchTab('week') },
+        { label: 'Switch to Multi-Year Life Wheel', icon: 'radar', run: () => switchTab('year') },
+        { label: 'Download JSON Backup', icon: 'download', run: () => document.getElementById('exportDataBtn').click() }
+      ];
+
+      function renderCmdList(query = '') {
+        const list = document.getElementById('cmdList');
+        list.innerHTML = '';
+        const q = query.trim().toLowerCase();
+        const matches = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+        if (!matches.length) {
+          list.innerHTML = `<div class="text-xs text-zinc-400 p-2">No matching commands.</div>`;
+          return;
+        }
+        matches.forEach(cmd => {
+          const btn = document.createElement('button');
+          btn.className = 'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs text-zinc-200 hover:bg-orange-500/20 hover:text-orange-200 transition-colors';
+          btn.innerHTML = `<i data-lucide="${cmd.icon}" class="w-3.5 h-3.5 text-orange-400"></i><span>${cmd.label}</span>`;
+          btn.addEventListener('click', () => { closeCmdModal(); cmd.run(); });
+          list.appendChild(btn);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openCmdModal() {
+        const m = document.getElementById('cmdModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        const input = document.getElementById('cmdSearchInput');
+        input.value = '';
+        renderCmdList('');
+        setTimeout(() => input.focus(), 30);
+      }
+
+      function closeCmdModal() {
+        const m = document.getElementById('cmdModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      // ==================== NAVIGATION & MODALS ====================
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn, .mobile-nav-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.classList.toggle('active', isAct);
+          btn.classList.toggle('text-zinc-300', !isAct);
+        });
+        document.getElementById('view-today').classList.toggle('hidden', tab !== 'today');
+        document.getElementById('view-week').classList.toggle('hidden', tab !== 'week');
+        document.getElementById('view-year').classList.toggle('hidden', tab !== 'year');
+        if (tab === 'today') renderToday();
+        if (tab === 'week') renderWeek();
+        if (tab === 'year') renderYear();
+      }
+
+      function openBlockModal(blk = null, dayIdx = 0, start = 9) {
+        const modal = document.getElementById('blockModal');
+        const dayField = document.getElementById('blockDayField');
+        const startField = document.getElementById('blockStartField');
+        dayField.innerHTML = SHORT_DAYS.map((d, i) => `<option value="${i}" class="bg-zinc-900">${d}</option>`).join('');
+        startField.innerHTML = '';
+        for (let h = HOUR_START; h < HOUR_END; h++) {
+          const lbl = h === 12 ? '12:00 PM' : h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`;
+          startField.innerHTML += `<option value="${h}" class="bg-zinc-900">${lbl}</option>`;
+        }
+
+        if (blk) {
+          document.getElementById('blockModalTitle').textContent = 'Edit Time Block';
+          document.getElementById('blockIdField').value = blk.id;
+          document.getElementById('blockTitleField').value = blk.title;
+          dayField.value = blk.dayIdx;
+          document.getElementById('blockTypeField').value = blk.type;
+          startField.value = blk.start;
+          document.getElementById('blockDurationField').value = String(blk.duration);
+          document.getElementById('blockCompletedField').checked = Boolean(blk.completed);
+          document.getElementById('deleteBlockBtn').classList.remove('hidden');
+        } else {
+          document.getElementById('blockModalTitle').textContent = 'New Time Block';
+          document.getElementById('blockIdField').value = '';
+          document.getElementById('blockTitleField').value = '';
+          dayField.value = dayIdx;
+          document.getElementById('blockTypeField').value = 'focus';
+          startField.value = start;
+          document.getElementById('blockDurationField').value = '1';
+          document.getElementById('blockCompletedField').checked = false;
+          document.getElementById('deleteBlockBtn').classList.add('hidden');
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeBlockModal() {
+        const modal = document.getElementById('blockModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/'/g, '&#39;');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.querySelectorAll('.tab-btn, .mobile-nav-btn').forEach(btn => {
+        if (!btn.dataset.tab) return;
+        btn.addEventListener('click', () => {
+          playTone('click');
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      document.getElementById('mobileAiJumpBtn').addEventListener('click', () => {
+        playTone('click');
+        switchTab('today');
+        const card = document.getElementById('aiAssistantCard');
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => document.getElementById('aiCommandInput').focus(), 250);
+      });
+
+      // AI Command Column listeners
+      document.getElementById('aiCommandForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('aiCommandInput');
+        if (!input.value.trim()) return;
+        runAiCommand(input.value);
+        input.value = '';
+      });
+      document.querySelectorAll('.ai-sample-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('aiCommandInput');
+          input.value = btn.dataset.aiSample;
+          input.focus();
+          playTone('click');
+        });
+      });
+
+      // Reminders listeners
+      document.getElementById('addReminderForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const titleEl = document.getElementById('reminderTitleInput');
+        const timeEl = document.getElementById('reminderTimeInput');
+        const title = titleEl.value.trim();
+        if (!title) return;
+        const fallback = new Date(Date.now() + 10 * 60000);
+        const time = timeEl.value || `${pad2(fallback.getHours())}:${pad2(fallback.getMinutes())}`;
+        state.reminders.push({ id: uid(), title, time, done: false, fired: false });
+        titleEl.value = '';
+        playTone('click');
+        saveState();
+        renderReminders();
+      });
+
+      document.getElementById('enableNotifBtn').addEventListener('click', () => {
+        if (typeof Notification === 'undefined') {
+          showUndoToast('Browser OS notifications unavailable here — in-app pop-ups active!', null);
+          return;
+        }
+        Notification.requestPermission().then(() => {
+          updateNotifButtonLabel();
+          showUndoToast(
+            Notification.permission === 'granted' ? 'OS + In-App alerts enabled!' : 'In-App pop-up alerts active',
+            null
+          );
+        }).catch(() => {
+          showUndoToast('In-App pop-up alerts active', null);
+        });
+      });
+
+      document.getElementById('testNotifBtn').addEventListener('click', () => {
+        triggerReminderPopup({ id: 'test', title: 'Time to stretch & sip water!', time: 'Test Alert' });
+      });
+
+      document.getElementById('reminderPopupDismissBtn').addEventListener('click', () => {
+        document.getElementById('reminderPopup').classList.add('hidden');
+      });
+      document.getElementById('reminderPopupDoneBtn').addEventListener('click', () => {
+        const rem = state.reminders.find(r => r.id === activePopupReminderId);
+        if (rem) { rem.done = true; saveState(); renderReminders(); }
+        playTone('click');
+        document.getElementById('reminderPopup').classList.add('hidden');
+      });
+      document.getElementById('reminderPopupSnoozeBtn').addEventListener('click', () => {
+        const rem = state.reminders.find(r => r.id === activePopupReminderId);
+        if (rem) {
+          const d = new Date(Date.now() + 5 * 60000);
+          rem.time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+          rem.fired = false;
+          saveState();
+          renderReminders();
+          showUndoToast(`Snoozed "${rem.title}" until ${formatTime12(rem.time)}`, null);
+        }
+        document.getElementById('reminderPopup').classList.add('hidden');
+      });
+
+      document.querySelectorAll('[data-plan-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          planFilter = btn.dataset.planFilter;
+          playTone('click');
+          document.querySelectorAll('[data-plan-filter]').forEach(b => b.classList.toggle('active', b === btn));
+          renderToday();
+        });
+      });
+
+      document.getElementById('toggleSoundBtn').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        const icon = document.getElementById('soundIcon');
+        icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) lucide.createIcons();
+        if (soundEnabled) playTone('click');
+      });
+
+      document.getElementById('openTimerBtn').addEventListener('click', () => {
+        playTone('click');
+        document.getElementById('timerPopover').classList.toggle('hidden');
+      });
+      document.getElementById('closeTimerBtn').addEventListener('click', () => {
+        document.getElementById('timerPopover').classList.add('hidden');
+      });
+      document.querySelectorAll('.timer-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playTone('click');
+          setTimerMinutes(Number(btn.dataset.preset));
+        });
+      });
+      document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        playTone('click');
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        timerRemaining = timerTotalSecs;
+        updateTimerUI();
+      });
+      document.getElementById('timerLogMoveBtn').addEventListener('click', () => {
+        const elapsedMins = Math.max(1, Math.round((timerTotalSecs - timerRemaining) / 60));
+        const d = ensureDay(state.activeDateKey);
+        d.moveHistory = d.moveHistory || [];
+        d.moveHistory.push(d.move || 0);
+        d.move = (d.move || 0) + elapsedMins;
+        saveState();
+        playTone('chime');
+        renderToday();
+        showUndoToast(`Logged +${elapsedMins}m to Move`, null);
+      });
+
+      document.getElementById('openCmdBtn').addEventListener('click', openCmdModal);
+      document.getElementById('closeCmdBtn').addEventListener('click', closeCmdModal);
+      document.getElementById('cmdSearchInput').addEventListener('input', (e) => renderCmdList(e.target.value));
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openCmdModal();
+        } else if (e.key === 'Escape') {
+          closeCmdModal();
+          closeBlockModal();
+          document.getElementById('settingsModal').classList.add('hidden');
+          document.getElementById('settingsModal').classList.remove('flex');
+          document.getElementById('timerPopover').classList.add('hidden');
+        }
+      });
+
+      function shiftDay(delta) {
+        playTone('click');
+        state.activeDateKey = delta === 0 ? toDateKey(new Date()) : toDateKey(addDays(fromDateKey(state.activeDateKey), delta));
+        saveState();
+        switchTab(activeTab);
+      }
+      document.getElementById('prevDayBtn').addEventListener('click', () => shiftDay(-1));
+      document.getElementById('nextDayBtn').addEventListener('click', () => shiftDay(1));
+      document.getElementById('goTodayBtn').addEventListener('click', () => shiftDay(0));
+      document.getElementById('mobilePrevDayBtn').addEventListener('click', () => shiftDay(-1));
+      document.getElementById('mobileNextDayBtn').addEventListener('click', () => shiftDay(1));
+      document.getElementById('mobileTodayBtn').addEventListener('click', () => shiftDay(0));
+
+      document.getElementById('dailyRingWrap').addEventListener('click', () => {
+        const s = computeDayScore(ensureDay(state.activeDateKey));
+        if (s >= 80) celebrate();
+        else playTone('click');
+      });
+
+      document.getElementById('brainDumpForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('brainDumpInput');
+        const val = input.value.trim();
+        if (!val) return;
+        playTone('click');
+        ensureDay(state.activeDateKey).brainDump.unshift({ id: uid(), text: val });
+        input.value = '';
+        saveState();
+        renderToday();
+      });
+
+      document.getElementById('addPlanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('planTitleInput');
+        const period = document.getElementById('planPeriodSelect').value;
+        const val = input.value.trim();
+        if (!val) return;
+        playTone('click');
+        ensureDay(state.activeDateKey).plan.push({ id: uid(), title: val, period, time: '', done: false });
+        input.value = '';
+        saveState();
+        renderToday();
+      });
+
+      function addWater(delta) {
+        const d = ensureDay(state.activeDateKey);
+        const wGoal = state.settings.waterGoal;
+        const prev = d.water || 0;
+        d.water = Math.max(0, Math.min(20, prev + delta));
+        if (delta > 0) {
+          spawnWaterBubbles();
+          if (prev < wGoal && d.water >= wGoal) celebrate();
+          else playTone('water');
+        } else {
+          playTone('click');
+        }
+        saveState();
+        renderToday();
+      }
+      document.getElementById('waterVessel').addEventListener('click', () => addWater(1));
+      document.getElementById('waterMinusBtn').addEventListener('click', () => addWater(-1));
+      document.getElementById('waterPlusBtn').addEventListener('click', () => addWater(1));
+
+      document.getElementById('sleepMinusBtn').addEventListener('click', () => {
+        playTone('click');
+        const d = ensureDay(state.activeDateKey);
+        d.sleep = Math.max(0, Math.round(((d.sleep || 0) - 0.5) * 10) / 10);
+        saveState();
+        renderToday();
+      });
+      document.getElementById('sleepPlusBtn').addEventListener('click', () => {
+        playTone('click');
+        const d = ensureDay(state.activeDateKey);
+        d.sleep = Math.min(14, Math.round(((d.sleep || 0) + 0.5) * 10) / 10);
+        saveState();
+        renderToday();
+      });
+
+      document.querySelectorAll('.move-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.dataset.moveDelta);
+          const d = ensureDay(state.activeDateKey);
+          const prev = d.move || 0;
+          d.moveHistory = d.moveHistory || [];
+          d.moveHistory.push(prev);
+          d.move = Math.max(0, prev + delta);
+          if (prev < state.settings.moveGoal && d.move >= state.settings.moveGoal) celebrate();
+          else playTone('click');
+          saveState();
+          renderToday();
+        });
+      });
+      document.getElementById('moveUndoBtn').addEventListener('click', () => {
+        const d = ensureDay(state.activeDateKey);
+        if (d.moveHistory && d.moveHistory.length) {
+          playTone('click');
+          d.move = d.moveHistory.pop();
+          saveState();
+          renderToday();
+        }
+      });
+
+      document.getElementById('addHabitForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newHabitInput');
+        const name = input.value.trim();
+        if (!name) return;
+        playTone('click');
+        state.habits.push({ id: 'h_' + uid(), name });
+        input.value = '';
+        saveState();
+        renderToday();
+      });
+
+      document.getElementById('bookTitleInput').addEventListener('change', (e) => {
+        state.settings.bookTitle = e.target.value.trim() || 'Current Book';
+        saveState();
+      });
+      document.querySelectorAll('.read-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.dataset.readDelta);
+          const d = ensureDay(state.activeDateKey);
+          const prev = d.readingPages || 0;
+          d.readingPages = Math.max(0, prev + delta);
+          if (prev < state.settings.readGoal && d.readingPages >= state.settings.readGoal) celebrate();
+          else playTone('click');
+          saveState();
+          renderToday();
+        });
+      });
+
+      let journalTimer = null;
+      document.getElementById('journalInput').addEventListener('input', (e) => {
+        const d = ensureDay(state.activeDateKey);
+        d.journal = e.target.value;
+        document.getElementById('journalSavedStatus').textContent = 'saving...';
+        if (journalTimer) clearTimeout(journalTimer);
+        journalTimer = setTimeout(() => {
+          saveState();
+          document.getElementById('journalSavedStatus').textContent = 'autosaved';
+        }, 300);
+      });
+
+      document.getElementById('northStarWordInput').addEventListener('change', (e) => {
+        state.settings.northStarWord = e.target.value.trim().toUpperCase() || 'FOCUS';
+        e.target.value = state.settings.northStarWord;
+        saveState();
+      });
+      document.getElementById('jumpToYearBtn').addEventListener('click', () => {
+        playTone('click');
+        switchTab('year');
+      });
+
+      // Week modal events
+      document.getElementById('openNewBlockBtn').addEventListener('click', () => { playTone('click'); openBlockModal(); });
+      document.getElementById('closeBlockModalBtn').addEventListener('click', closeBlockModal);
+      document.getElementById('cancelBlockBtn').addEventListener('click', closeBlockModal);
+      document.getElementById('blockForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('blockIdField').value;
+        const payload = {
+          id: id || uid(),
+          title: document.getElementById('blockTitleField').value.trim(),
+          dayIdx: Number(document.getElementById('blockDayField').value),
+          type: document.getElementById('blockTypeField').value,
+          start: Number(document.getElementById('blockStartField').value),
+          duration: Number(document.getElementById('blockDurationField').value),
+          completed: document.getElementById('blockCompletedField').checked
+        };
+        if (id) {
+          const idx = state.weekBlocks.findIndex(b => b.id === id);
+          if (idx >= 0) state.weekBlocks[idx] = payload;
+        } else {
+          state.weekBlocks.push(payload);
+        }
+        playTone('click');
+        saveState();
+        closeBlockModal();
+        renderWeek();
+      });
+      document.getElementById('deleteBlockBtn').addEventListener('click', () => {
+        const id = document.getElementById('blockIdField').value;
+        const removed = state.weekBlocks.find(b => b.id === id);
+        if (!removed) return;
+        playTone('click');
+        state.weekBlocks = state.weekBlocks.filter(b => b.id !== id);
+        saveState();
+        closeBlockModal();
+        renderWeek();
+        showUndoToast(`Deleted "${removed.title}"`, () => {
+          state.weekBlocks.push(removed);
+          saveState();
+          renderWeek();
+        });
+      });
+
+      document.getElementById('undoToastBtn').addEventListener('click', () => {
+        if (typeof lastUndoAction === 'function') {
+          playTone('click');
+          lastUndoAction();
+          lastUndoAction = null;
+        }
+        document.getElementById('undoToast').classList.add('hidden');
+        document.getElementById('undoToast').classList.remove('flex');
+      });
+
+      document.getElementById('addYearGoalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newYearGoalInput');
+        const area = document.getElementById('newYearGoalArea').value;
+        const text = input.value.trim();
+        if (!text) return;
+        playTone('click');
+        state.yearGoals.push({ id: uid(), year: state.settings.activeYear || 2027, text, area, done: false });
+        input.value = '';
+        saveState();
+        renderYear();
+      });
+
+      // Settings modal
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        playTone('click');
+        document.getElementById('settingTitleInput').value = state.settings.title;
+        document.getElementById('settingWaterGoal').value = state.settings.waterGoal;
+        document.getElementById('settingMoveGoal').value = state.settings.moveGoal;
+        document.getElementById('settingReadGoal').value = state.settings.readGoal;
+        document.getElementById('lastBackupLabel').textContent = state.settings.lastBackup
+          ? `Last: ${state.settings.lastBackup}`
+          : 'No backup yet';
+        const m = document.getElementById('settingsModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        const m = document.getElementById('settingsModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        playTone('click');
+        state.settings.title = document.getElementById('settingTitleInput').value.trim() || '2027 PLANNER';
+        state.settings.waterGoal = Math.max(1, Number(document.getElementById('settingWaterGoal').value) || 8);
+        state.settings.moveGoal = Math.max(5, Number(document.getElementById('settingMoveGoal').value) || 45);
+        state.settings.readGoal = Math.max(1, Number(document.getElementById('settingReadGoal').value) || 20);
+        saveState();
+        document.getElementById('settingsModal').classList.add('hidden');
+        document.getElementById('settingsModal').classList.remove('flex');
+        switchTab(activeTab);
+      });
+      document.getElementById('exportDataBtn').addEventListener('click', () => {
+        const stamp = toDateKey(new Date());
+        state.settings.lastBackup = stamp;
+        saveState();
+        document.getElementById('lastBackupLabel').textContent = `Last: ${stamp}`;
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `life-tracker-backup-${stamp}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showUndoToast(`Backup downloaded (${stamp})`, null);
+      });
+      document.getElementById('importDataInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (parsed && parsed.settings && parsed.days) {
+              state = parsed;
+              if (!Array.isArray(state.reminders)) state.reminders = [];
+              saveState();
+              document.getElementById('settingsModal').classList.add('hidden');
+              document.getElementById('settingsModal').classList.remove('flex');
+              switchTab(activeTab);
+              showUndoToast('Backup restored!', null);
+            }
+          } catch (err) {
+            showUndoToast('Invalid JSON backup file', null);
+          }
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById('resetDataBtn').addEventListener('click', () => {
+        playTone('click');
+        state = buildDefaultState();
+        saveState();
+        document.getElementById('settingsModal').classList.add('hidden');
+        document.getElementById('settingsModal').classList.remove('flex');
+        switchTab(activeTab);
+        showUndoToast('Sample data restored', null);
+      });
+
+      // ==================== PWA, SUPABASE SYNC & GEMINI AI ====================
+      const CLOUD_CFG_KEY = 'life_tracker_cloud_cfg_v1';
+      let sbClient = null;
+      let sbUser = null;
+      let syncDebounce = null;
+      let deferredInstallPrompt = null;
+
+      function loadCloudCfg() {
+        try { return JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}'); }
+        catch (e) { return {}; }
+      }
+      function saveCloudCfg(cfg) {
+        try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      }
+
+      function setSyncBadge(status, colorClass) {
+        const txt = document.getElementById('cloudSyncText');
+        const dot = document.getElementById('cloudSyncDot');
+        if (txt) txt.textContent = status;
+        if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${colorClass}`;
+      }
+
+      function updateAiBadge() {
+        const cfg = loadCloudCfg();
+        const badge = document.getElementById('aiModeBadge');
+        if (badge) badge.textContent = cfg.geminiKey ? 'Gemini AI Active' : 'Instant Smart Parser';
+      }
+
+      // Register Service Worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // PWA Install Button
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('pwaInstallBtn');
+        if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
+      });
+      document.getElementById('pwaInstallBtn').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('pwaInstallBtn').classList.add('hidden');
+      });
+
+      document.getElementById('cloudSyncBadge').addEventListener('click', () => {
+        document.getElementById('openSettingsBtn').click();
+      });
+
+      function initSupabaseFromCfg() {
+        const cfg = loadCloudCfg();
+        if (!cfg.sbUrl || !cfg.sbKey || !window.supabase) return null;
+        try {
+          sbClient = window.supabase.createClient(cfg.sbUrl, cfg.sbKey);
+          return sbClient;
+        } catch (e) { return null; }
+      }
+
+      function refreshSyncUI() {
+        const statusEl = document.getElementById('syncAuthStatus');
+        const syncNowBtn = document.getElementById('sbSyncNowBtn');
+        const signOutBtn = document.getElementById('sbSignOutBtn');
+        const signInBtn = document.getElementById('sbSignInBtn');
+        const signUpBtn = document.getElementById('sbSignUpBtn');
+        const authInputs = document.getElementById('sbAuthInputs');
+        if (sbUser) {
+          if (statusEl) statusEl.textContent = sbUser.email || 'Connected';
+          if (syncNowBtn) syncNowBtn.classList.remove('hidden');
+          if (signOutBtn) signOutBtn.classList.remove('hidden');
+          if (signInBtn) signInBtn.classList.add('hidden');
+          if (signUpBtn) signUpBtn.classList.add('hidden');
+          if (authInputs) authInputs.classList.add('hidden');
+          setSyncBadge('Synced', 'bg-emerald-400 shadow-[0_0_8px_#34d399]');
+        } else {
+          if (statusEl) statusEl.textContent = 'Not connected';
+          if (syncNowBtn) syncNowBtn.classList.add('hidden');
+          if (signOutBtn) signOutBtn.classList.add('hidden');
+          if (signInBtn) signInBtn.classList.remove('hidden');
+          if (signUpBtn) signUpBtn.classList.remove('hidden');
+          if (authInputs) authInputs.classList.remove('hidden');
+          setSyncBadge('Local', 'bg-zinc-500');
+        }
+      }
+
+      async function pushToCloud() {
+        if (!sbClient || !sbUser) return;
+        setSyncBadge('Syncing...', 'bg-orange-400 animate-pulse');
+        try {
+          state._updatedAt = Date.now();
+          const { error } = await sbClient.from('tracker_states').upsert({
+            user_id: sbUser.id,
+            data: state,
+            updated_at: new Date(state._updatedAt).toISOString()
+          });
+          if (error) throw error;
+          setSyncBadge('Synced', 'bg-emerald-400 shadow-[0_0_8px_#34d399]');
+        } catch (e) {
+          setSyncBadge('Sync err', 'bg-red-400');
+        }
+      }
+
+      async function pullFromCloud() {
+        if (!sbClient || !sbUser) return;
+        setSyncBadge('Syncing...', 'bg-orange-400 animate-pulse');
+        try {
+          const { data, error } = await sbClient
+            .from('tracker_states')
+            .select('data, updated_at')
+            .eq('user_id', sbUser.id)
+            .maybeSingle();
+          if (error) throw error;
+          if (data && data.data && data.data.settings) {
+            const remoteTs = new Date(data.updated_at).getTime();
+            const localTs = state._updatedAt || 0;
+            if (remoteTs > localTs) {
+              state = data.data;
+              if (!Array.isArray(state.reminders)) state.reminders = [];
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              switchTab(activeTab);
+            } else {
+              await pushToCloud();
+            }
+          } else {
+            await pushToCloud();
+          }
+          setSyncBadge('Synced', 'bg-emerald-400 shadow-[0_0_8px_#34d399]');
+        } catch (e) {
+          setSyncBadge('Sync err', 'bg-red-400');
+        }
+      }
+
+      // Wrap saveState to debounce cloud sync automatically
+      const _origSaveState = saveState;
+      saveState = function () {
+        state._updatedAt = Date.now();
+        _origSaveState();
+        if (sbClient && sbUser) {
+          if (syncDebounce) clearTimeout(syncDebounce);
+          syncDebounce = setTimeout(pushToCloud, 1200);
+        }
+      };
+
+      // Populate Cloud & Gemini fields when opening Settings
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        const cfg = loadCloudCfg();
+        document.getElementById('sbUrlInput').value = cfg.sbUrl || '';
+        document.getElementById('sbKeyInput').value = cfg.sbKey || '';
+        document.getElementById('geminiKeyInput').value = cfg.geminiKey || '';
+        refreshSyncUI();
+      });
+
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        const cfg = loadCloudCfg();
+        cfg.sbUrl = document.getElementById('sbUrlInput').value.trim();
+        cfg.sbKey = document.getElementById('sbKeyInput').value.trim();
+        cfg.geminiKey = document.getElementById('geminiKeyInput').value.trim();
+        saveCloudCfg(cfg);
+        updateAiBadge();
+      });
+
+      document.getElementById('sbSignInBtn').addEventListener('click', async () => {
+        const cfg = loadCloudCfg();
+        cfg.sbUrl = document.getElementById('sbUrlInput').value.trim();
+        cfg.sbKey = document.getElementById('sbKeyInput').value.trim();
+        saveCloudCfg(cfg);
+        if (!initSupabaseFromCfg()) { showUndoToast('Enter valid Supabase URL & Key first', null); return; }
+        const email = document.getElementById('sbEmailInput').value.trim();
+        const password = document.getElementById('sbPassInput').value;
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) { showUndoToast(error.message, null); return; }
+        sbUser = data.user;
+        refreshSyncUI();
+        await pullFromCloud();
+        showUndoToast('Signed in & synced!', null);
+      });
+
+      document.getElementById('sbSignUpBtn').addEventListener('click', async () => {
+        const cfg = loadCloudCfg();
+        cfg.sbUrl = document.getElementById('sbUrlInput').value.trim();
+        cfg.sbKey = document.getElementById('sbKeyInput').value.trim();
+        saveCloudCfg(cfg);
+        if (!initSupabaseFromCfg()) { showUndoToast('Enter valid Supabase URL & Key first', null); return; }
+        const email = document.getElementById('sbEmailInput').value.trim();
+        const password = document.getElementById('sbPassInput').value;
+        const { data, error } = await sbClient.auth.signUp({ email, password });
+        if (error) { showUndoToast(error.message, null); return; }
+        sbUser = data.user;
+        refreshSyncUI();
+        if (sbUser) await pushToCloud();
+        showUndoToast('Account created! Check email if confirmation is enabled.', null);
+      });
+
+      document.getElementById('sbSyncNowBtn').addEventListener('click', async () => {
+        await pullFromCloud();
+        showUndoToast('Cloud sync complete', null);
+      });
+
+      document.getElementById('sbSignOutBtn').addEventListener('click', async () => {
+        if (sbClient) await sbClient.auth.signOut();
+        sbUser = null;
+        refreshSyncUI();
+        showUndoToast('Signed out (local data kept)', null);
+      });
+
+      // Enhance AI Command Column with optional Gemini 2.5 Flash API when key is set
+      const _origRunAi = runAiCommand;
+      async function runAiWithGemini(rawText) {
+        const cfg = loadCloudCfg();
+        if (!cfg.geminiKey) { _origRunAi(rawText); return; }
+        const badge = document.getElementById('aiModeBadge');
+        if (badge) badge.textContent = 'Gemini thinking...';
+        try {
+          const prompt = `Convert this personal tracker request into JSON ONLY (no markdown).
+Schema: {"tasks":[{"title":"","period":"morning|afternoon|evening","time":"HH:MM or empty"}],"habits":[""],"reminders":[{"title":"","time":"HH:MM"}],"water":0,"move":0,"readingPages":0,"sleep":null,"yearGoals":[{"text":"","area":"Body|Mind|Work|Money|Love|Family|Fun|Growth"}]}
+Current time: ${new Date().toTimeString().slice(0,5)}.
+User request: ${rawText}`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (!res.ok) throw new Error('Gemini API error');
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const match = text.match(/\{[\s\S]*\}/);
+          if (!match) throw new Error('Invalid JSON');
+          const parsed = JSON.parse(match[0]);
+          const day = ensureDay(state.activeDateKey);
+          const actions = [];
+          (parsed.tasks || []).forEach(t => {
+            if (!t.title) return;
+            day.plan.push({ id: uid(), title: t.title, period: t.period || 'afternoon', time: t.time ? formatTime12(t.time) : '', done: false });
+            actions.push(`Added task: "${t.title}"`);
+          });
+          (parsed.habits || []).forEach(h => {
+            if (!h) return;
+            state.habits.push({ id: 'h_' + uid(), name: h });
+            actions.push(`Added habit: "${h}"`);
+          });
+          (parsed.reminders || []).forEach(r => {
+            if (!r.title || !r.time) return;
+            state.reminders.push({ id: uid(), title: r.title, time: r.time, done: false, fired: false });
+            actions.push(`Reminder set: "${r.title}" at ${formatTime12(r.time)}`);
+          });
+          if (parsed.water > 0) { day.water = Math.min(20, (day.water || 0) + Number(parsed.water)); spawnWaterBubbles(); actions.push(`Logged +${parsed.water} water`); }
+          if (parsed.move > 0) { day.move = (day.move || 0) + Number(parsed.move); actions.push(`Logged +${parsed.move}m move`); }
+          if (parsed.readingPages > 0) { day.readingPages = (day.readingPages || 0) + Number(parsed.readingPages); actions.push(`Logged +${parsed.readingPages} pages`); }
+          if (typeof parsed.sleep === 'number') { day.sleep = parsed.sleep; actions.push(`Set sleep to ${parsed.sleep}h`); }
+          (parsed.yearGoals || []).forEach(g => {
+            if (!g.text) return;
+            state.yearGoals.push({ id: uid(), year: state.settings.activeYear || 2027, text: g.text, area: g.area || 'Growth', done: false });
+            actions.push(`Added goal (${g.area || 'Growth'}): "${g.text}"`);
+          });
+          if (!actions.length) { _origRunAi(rawText); return; }
+          saveState();
+          playTone('chime');
+          appendAiMessage(rawText, actions);
+          renderToday();
+        } catch (err) {
+          _origRunAi(rawText);
+        } finally {
+          updateAiBadge();
+        }
+      }
+
+      // Re-bind AI form to use Gemini-capable handler
+      const aiForm = document.getElementById('aiCommandForm');
+      const aiFormClone = aiForm.cloneNode(true);
+      aiForm.parentNode.replaceChild(aiFormClone, aiForm);
+      aiFormClone.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('aiCommandInput');
+        if (!input.value.trim()) return;
+        const val = input.value;
+        input.value = '';
+        runAiWithGemini(val);
+      });
+
+      // Auto-restore Supabase session on load
+      (async function bootCloud() {
+        updateAiBadge();
+        if (initSupabaseFromCfg()) {
+          try {
+            const { data } = await sbClient.auth.getUser();
+            if (data && data.user) {
+              sbUser = data.user;
+              refreshSyncUI();
+              await pullFromCloud();
+            }
+          } catch (e) {}
+        }
+      })();
+
+      // Boot
+      updateTimerUI();
+      renderToday();
+    })();
+  </script>
+</body>
+</html>
